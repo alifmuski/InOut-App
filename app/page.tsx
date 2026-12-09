@@ -1,7 +1,10 @@
 "use client";
 import { useState, useEffect } from "react";
 import { createClient } from "@supabase/supabase-js";
-import { Send, Wallet, ArrowDownCircle, ArrowUpCircle } from "lucide-react";
+import {
+  Send, Wallet, ArrowDownCircle, ArrowUpCircle, Trash2,
+  Search, Sun, Moon, PieChart, CreditCard, Receipt, LayoutDashboard
+} from "lucide-react";
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -9,133 +12,225 @@ const supabase = createClient(
 );
 
 export default function Home() {
+  const [tab, setTab] = useState<"dashboard" | "history" | "budget" | "debts">("dashboard");
+  const [darkMode, setDarkMode] = useState(false);
   const [transactions, setTransactions] = useState<any[]>([]);
+  const [accounts, setAccounts] = useState<any[]>([]);
+  const [budgets, setBudgets] = useState<any[]>([]);
+  const [debts, setDebts] = useState<any[]>([]);
   const [input, setInput] = useState("");
+  const [search, setSearch] = useState("");
+  const [filterType, setFilterType] = useState("all");
   const [loading, setLoading] = useState(false);
 
-  const fetchTransactions = async () => {
-    const { data } = await supabase
-      .from("transactions")
-      .select("*")
-      .order("created_at", { ascending: false });
-    if (data) setTransactions(data);
+  // Form input manual budget & hutang
+  const [bCat, setBCat] = useState("");
+  const [bLimit, setBLimit] = useState("");
+  const [dKind, setDKind] = useState<"hutang" | "piutang" | "tagihan">("tagihan");
+  const [dTitle, setDTitle] = useState("");
+  const [dAmount, setDAmount] = useState("");
+
+  const loadAll = async () => {
+    const [txRes, accRes, budRes, debtRes] = await Promise.all([
+      supabase.from("transactions").select("*").order("created_at", { ascending: false }),
+      supabase.from("accounts").select("*"),
+      supabase.from("budgets").select("*"),
+      supabase.from("debts_bills").select("*").order("is_paid", { ascending: true }),
+    ]);
+    if (txRes.data) setTransactions(txRes.data);
+    if (accRes.data) setAccounts(accRes.data);
+    if (budRes.data) setBudgets(budRes.data);
+    if (debtRes.data) setDebts(debtRes.data);
   };
 
   useEffect(() => {
-    fetchTransactions();
+    loadAll();
   }, []);
 
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!input.trim() || loading) return;
-
     setLoading(true);
     const res = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ message: input }),
     });
-
     if (res.ok) {
       setInput("");
-      await fetchTransactions();
+      await loadAll();
     }
     setLoading(false);
   };
 
-  const totalIncome = transactions
-    .filter((t) => t.type === "income")
-    .reduce((acc, t) => acc + Number(t.amount), 0);
+  const deleteTx = async (id: string) => {
+    await supabase.from("transactions").delete().eq("id", id);
+    await loadAll();
+  };
 
-  const totalExpense = transactions
-    .filter((t) => t.type === "expense")
-    .reduce((acc, t) => acc + Number(t.amount), 0);
+  const addBudget = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!bCat || !bLimit) return;
+    await supabase.from("budgets").upsert({ category: bCat, limit_amount: Number(bLimit) }, { onConflict: "category" });
+    setBCat(""); setBLimit("");
+    await loadAll();
+  };
 
+  const addDebt = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!dTitle || !dAmount) return;
+    await supabase.from("debts_bills").insert({ kind: dKind, title: dTitle, amount: Number(dAmount) });
+    setDTitle(""); setDAmount("");
+    await loadAll();
+  };
+
+  const toggleDebtPaid = async (id: string, current: boolean) => {
+    await supabase.from("debts_bills").update({ is_paid: !current }).eq("id", id);
+    await loadAll();
+  };
+
+  // Kalkulasi otomatis
+  const totalIncome = transactions.filter((t) => t.type === "income").reduce((a, b) => a + Number(b.amount), 0);
+  const totalExpense = transactions.filter((t) => t.type === "expense").reduce((a, b) => a + Number(b.amount), 0);
   const balance = totalIncome - totalExpense;
 
-  return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 pb-24 max-w-md mx-auto shadow-lg">
-      {/* Header & Saldo */}
-      <div className="bg-emerald-600 text-white p-6 rounded-b-3xl shadow-md">
-        <div className="flex items-center gap-2 text-emerald-100 text-sm mb-1">
-          <Wallet size={16} />
-          <span>Sisa Saldo Anda</span>
-        </div>
-        <h1 className="text-3xl font-bold mb-4">
-          Rp {balance.toLocaleString("id-ID")}
-        </h1>
+  // Saldo per rekening
+  const accountBalances = accounts.map((acc) => {
+    const inc = transactions.filter((t) => t.account === acc.name && t.type === "income").reduce((a, b) => a + Number(b.amount), 0);
+    const exp = transactions.filter((t) => t.account === acc.name && t.type === "expense").reduce((a, b) => a + Number(b.amount), 0);
+    return { ...acc, currentBalance: Number(acc.initial_balance) + inc - exp };
+  });
 
-        <div className="grid grid-cols-2 gap-3 bg-emerald-700/50 p-3 rounded-2xl text-sm">
-          <div className="flex items-center gap-2">
-            <ArrowDownCircle className="text-emerald-300" size={20} />
-            <div>
-              <p className="text-emerald-200 text-xs">Pemasukan</p>
-              <p className="font-semibold">Rp {totalIncome.toLocaleString("id-ID")}</p>
+  // Data Grafik 7 Hari Terakhir
+  const last7Days = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date();
+    d.setDate(d.getDate() - (6 - i));
+    const dateStr = d.toISOString().split("T")[0];
+    const dayExpense = transactions
+      .filter((t) => t.type === "expense" && t.created_at?.startsWith(dateStr))
+      .reduce((a, b) => a + Number(b.amount), 0);
+    return { label: d.toLocaleDateString("id-ID", { weekday: "short" }), amount: dayExpense };
+  });
+  const max7Day = Math.max(...last7Days.map((d) => d.amount), 1);
+
+  // Filter History
+  const filteredTx = transactions.filter((t) => {
+    const matchSearch = t.note?.toLowerCase().includes(search.toLowerCase()) || t.category?.toLowerCase().includes(search.toLowerCase());
+    const matchType = filterType === "all" || t.type === filterType;
+    return matchSearch && matchType;
+  });
+
+  const bgMain = darkMode ? "bg-slate-950 text-slate-100" : "bg-slate-50 text-slate-900";
+  const cardBg = darkMode ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200/70";
+
+  return (
+    <div className={`min-h-screen w-full pb-28 transition-colors ${bgMain}`}>
+      {/* Header Full Width */}
+      <div className="bg-emerald-600 text-white px-5 pt-6 pb-8 rounded-b-3xl shadow-md">
+        <div className="max-w-5xl mx-auto">
+          <div className="flex justify-between items-center mb-4">
+            <div className="flex items-center gap-2 text-emerald-100 text-sm">
+              <Wallet size={18} />
+              <span className="font-medium">Total Saldo Semua Akun</span>
+            </div>
+            <button
+              onClick={() => setDarkMode(!darkMode)}
+              className="p-2 rounded-full bg-emerald-700/60 hover:bg-emerald-700"
+              title="Ganti Tema"
+            >
+              {darkMode ? <Sun size={18} /> : <Moon size={18} />}
+            </button>
+          </div>
+
+          <h1 className="text-3xl md:text-4xl font-bold mb-5">
+            Rp {balance.toLocaleString("id-ID")}
+          </h1>
+
+          <div className="grid grid-cols-2 gap-3 bg-emerald-700/50 p-3.5 rounded-2xl text-sm">
+            <div className="flex items-center gap-2.5">
+              <ArrowDownCircle className="text-emerald-300 shrink-0" size={22} />
+              <div>
+                <p className="text-emerald-200 text-xs">Total Pemasukan</p>
+                <p className="font-semibold">Rp {totalIncome.toLocaleString("id-ID")}</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <ArrowUpCircle className="text-rose-300 shrink-0" size={22} />
+              <div>
+                <p className="text-emerald-200 text-xs">Total Pengeluaran</p>
+                <p className="font-semibold">Rp {totalExpense.toLocaleString("id-ID")}</p>
+              </div>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <ArrowUpCircle className="text-rose-300" size={20} />
-            <div>
-              <p className="text-emerald-200 text-xs">Pengeluaran</p>
-              <p className="font-semibold">Rp {totalExpense.toLocaleString("id-ID")}</p>
-            </div>
+
+          {/* Menu Navigasi Fitur */}
+          <div className="grid grid-cols-4 gap-2 mt-5 text-xs font-medium">
+            {[
+              { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+              { id: "history", label: "History", icon: Receipt },
+              { id: "budget", label: "Budget", icon: PieChart },
+              { id: "debts", label: "Hutang/Tagihan", icon: CreditCard },
+            ].map((item) => {
+              const Icon = item.icon;
+              const active = tab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => setTab(item.id as any)}
+                  className={`flex flex-col items-center gap-1 py-2 px-1 rounded-xl transition ${
+                    active ? "bg-white text-emerald-700 shadow" : "bg-emerald-700/40 text-emerald-100"
+                  }`}
+                >
+                  <Icon size={16} />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
 
-      {/* Riwayat Transaksi */}
-      <div className="p-4">
-        <h2 className="font-semibold text-slate-700 mb-3">Transaksi Terbaru</h2>
-        <div className="space-y-2.5">
-          {transactions.length === 0 && (
-            <p className="text-center text-slate-400 text-sm py-8">
-              Belum ada catatan. Ketik chat di bawah, misal: &quot;Beli kopi 25rb&quot;
-            </p>
-          )}
-          {transactions.map((t) => (
-            <div
-              key={t.id}
-              className="bg-white p-3.5 rounded-xl border border-slate-100 flex justify-between items-center shadow-sm"
-            >
-              <div>
-                <p className="font-medium text-slate-800">{t.note}</p>
-                <span className="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">
-                  {t.category}
+      {/* Konten Utama Responsif */}
+      <div className="max-w-5xl mx-auto p-4 md:p-6 space-y-6">
+        {tab === "dashboard" && (
+          <>
+            {/* Akun Finansial */}
+            <div>
+              <h2 className="font-semibold mb-2.5 text-sm opacity-80">Akun Finansial</h2>
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                {accountBalances.map((acc) => (
+                  <div key={acc.id} className={`p-3.5 rounded-2xl border shadow-sm ${cardBg}`}>
+                    <p className="text-xs opacity-60">{acc.name}</p>
+                    <p className="font-bold text-base mt-0.5">
+                      Rp {acc.currentBalance.toLocaleString("id-ID")}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Grafik Pengeluaran 7 Hari */}
+            <div className={`p-4 rounded-2xl border shadow-sm ${cardBg}`}>
+              <div className="flex justify-between items-center mb-4">
+                <h2 className="font-semibold text-sm">Pengeluaran 7 Hari Terakhir</h2>
+                <span className="text-xs text-emerald-600 font-semibold">
+                  Rp {last7Days.reduce((a, b) => a + b.amount, 0).toLocaleString("id-ID")}
                 </span>
               </div>
-              <p
-                className={`font-bold ${
-                  t.type === "income" ? "text-emerald-600" : "text-rose-600"
-                }`}
-              >
-                {t.type === "income" ? "+" : "-"}Rp{" "}
-                {Number(t.amount).toLocaleString("id-ID")}
-              </p>
+              <div className="grid grid-cols-7 gap-2 items-end h-28 pt-2">
+                {last7Days.map((d, idx) => (
+                  <div key={idx} className="flex flex-col items-center gap-1.5 h-full justify-end">
+                    <div
+                      className="w-full max-w-[28px] bg-emerald-500 rounded-t-lg transition-all"
+                      style={{ height: `${Math.max((d.amount / max7Day) * 100, 8)}%` }}
+                      title={`Rp ${d.amount.toLocaleString("id-ID")}`}
+                    />
+                    <span className="text-[11px] opacity-60">{d.label}</span>
+                  </div>
+                ))}
+              </div>
             </div>
-          ))}
-        </div>
-      </div>
 
-      {/* Kolom Chat Melayang di Bawah */}
-      <form
-        onSubmit={handleSend}
-        className="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white border-t border-slate-200 p-3 flex gap-2"
-      >
-        <input
-          type="text"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder="Ketik: Makan siang 35rb..."
-          className="flex-1 bg-slate-100 rounded-full px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-        />
-        <button
-          type="submit"
-          disabled={loading}
-          className="bg-emerald-600 text-white p-2.5 rounded-full hover:bg-emerald-700 disabled:opacity-50"
-        >
-          <Send size={18} />
-        </button>
-      </form>
-    </div>
-  );
-}
+            {/* 5 Transaksi Terakhir */}
+            <div>
+              <div className="flex justify-between items-center mb-2.5">

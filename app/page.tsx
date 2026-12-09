@@ -11,19 +11,50 @@ const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
 );
 
+type TabType = "dashboard" | "history" | "budget" | "debts";
+
+interface Transaction {
+  id: string;
+  type: "income" | "expense";
+  amount: number;
+  category: string;
+  account?: string;
+  note: string;
+  created_at: string;
+}
+
+interface Account {
+  id: string;
+  name: string;
+  initial_balance: number;
+}
+
+interface Budget {
+  id: string;
+  category: string;
+  limit_amount: number;
+}
+
+interface DebtBill {
+  id: string;
+  kind: "hutang" | "piutang" | "tagihan";
+  title: string;
+  amount: number;
+  is_paid: boolean;
+}
+
 export default function Home() {
-  const [tab, setTab] = useState<"dashboard" | "history" | "budget" | "debts">("dashboard");
+  const [tab, setTab] = useState<TabType>("dashboard");
   const [darkMode, setDarkMode] = useState(false);
-  const [transactions, setTransactions] = useState<any[]>([]);
-  const [accounts, setAccounts] = useState<any[]>([]);
-  const [budgets, setBudgets] = useState<any[]>([]);
-  const [debts, setDebts] = useState<any[]>([]);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [budgets, setBudgets] = useState<Budget[]>([]);
+  const [debts, setDebts] = useState<DebtBill[]>([]);
   const [input, setInput] = useState("");
   const [search, setSearch] = useState("");
   const [filterType, setFilterType] = useState("all");
   const [loading, setLoading] = useState(false);
 
-  // Form input manual budget & hutang
   const [bCat, setBCat] = useState("");
   const [bLimit, setBLimit] = useState("");
   const [dKind, setDKind] = useState<"hutang" | "piutang" | "tagihan">("tagihan");
@@ -37,14 +68,14 @@ export default function Home() {
       supabase.from("budgets").select("*"),
       supabase.from("debts_bills").select("*").order("is_paid", { ascending: true }),
     ]);
-    if (txRes.data) setTransactions(txRes.data);
-    if (accRes.data) setAccounts(accRes.data);
-    if (budRes.data) setBudgets(budRes.data);
-    if (debtRes.data) setDebts(debtRes.data);
+    if (txRes.data) setTransactions(txRes.data as Transaction[]);
+    if (accRes.data) setAccounts(accRes.data as Account[]);
+    if (budRes.data) setBudgets(budRes.data as Budget[]);
+    if (debtRes.data) setDebts(debtRes.data as DebtBill[]);
   };
 
   useEffect(() => {
-    loadAll();
+    void loadAll();
   }, []);
 
   const handleSend = async (e: React.FormEvent) => {
@@ -72,7 +103,8 @@ export default function Home() {
     e.preventDefault();
     if (!bCat || !bLimit) return;
     await supabase.from("budgets").upsert({ category: bCat, limit_amount: Number(bLimit) }, { onConflict: "category" });
-    setBCat(""); setBLimit("");
+    setBCat("");
+    setBLimit("");
     await loadAll();
   };
 
@@ -80,7 +112,8 @@ export default function Home() {
     e.preventDefault();
     if (!dTitle || !dAmount) return;
     await supabase.from("debts_bills").insert({ kind: dKind, title: dTitle, amount: Number(dAmount) });
-    setDTitle(""); setDAmount("");
+    setDTitle("");
+    setDAmount("");
     await loadAll();
   };
 
@@ -89,19 +122,16 @@ export default function Home() {
     await loadAll();
   };
 
-  // Kalkulasi otomatis
   const totalIncome = transactions.filter((t) => t.type === "income").reduce((a, b) => a + Number(b.amount), 0);
   const totalExpense = transactions.filter((t) => t.type === "expense").reduce((a, b) => a + Number(b.amount), 0);
   const balance = totalIncome - totalExpense;
 
-  // Saldo per rekening
   const accountBalances = accounts.map((acc) => {
     const inc = transactions.filter((t) => t.account === acc.name && t.type === "income").reduce((a, b) => a + Number(b.amount), 0);
     const exp = transactions.filter((t) => t.account === acc.name && t.type === "expense").reduce((a, b) => a + Number(b.amount), 0);
     return { ...acc, currentBalance: Number(acc.initial_balance) + inc - exp };
   });
 
-  // Data Grafik 7 Hari Terakhir
   const last7Days = Array.from({ length: 7 }, (_, i) => {
     const d = new Date();
     d.setDate(d.getDate() - (6 - i));
@@ -113,15 +143,23 @@ export default function Home() {
   });
   const max7Day = Math.max(...last7Days.map((d) => d.amount), 1);
 
-  // Filter History
   const filteredTx = transactions.filter((t) => {
-    const matchSearch = t.note?.toLowerCase().includes(search.toLowerCase()) || t.category?.toLowerCase().includes(search.toLowerCase());
+    const matchSearch =
+      t.note?.toLowerCase().includes(search.toLowerCase()) ||
+      t.category?.toLowerCase().includes(search.toLowerCase());
     const matchType = filterType === "all" || t.type === filterType;
     return matchSearch && matchType;
   });
 
   const bgMain = darkMode ? "bg-slate-950 text-slate-100" : "bg-slate-50 text-slate-900";
   const cardBg = darkMode ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200/70";
+
+  const navItems: { id: TabType; label: string; icon: typeof LayoutDashboard }[] = [
+    { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { id: "history", label: "History", icon: Receipt },
+    { id: "budget", label: "Budget", icon: PieChart },
+    { id: "debts", label: "Hutang/Tagihan", icon: CreditCard },
+  ];
 
   return (
     <div className={`min-h-screen w-full pb-28 transition-colors ${bgMain}`}>
@@ -165,18 +203,13 @@ export default function Home() {
 
           {/* Menu Navigasi Fitur */}
           <div className="grid grid-cols-4 gap-2 mt-5 text-xs font-medium">
-            {[
-              { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
-              { id: "history", label: "History", icon: Receipt },
-              { id: "budget", label: "Budget", icon: PieChart },
-              { id: "debts", label: "Hutang/Tagihan", icon: CreditCard },
-            ].map((item) => {
+            {navItems.map((item) => {
               const Icon = item.icon;
               const active = tab === item.id;
               return (
                 <button
                   key={item.id}
-                  onClick={() => setTab(item.id as any)}
+                  onClick={() => setTab(item.id)}
                   className={`flex flex-col items-center gap-1 py-2 px-1 rounded-xl transition ${
                     active ? "bg-white text-emerald-700 shadow" : "bg-emerald-700/40 text-emerald-100"
                   }`}
@@ -222,15 +255,3 @@ export default function Home() {
                   <div key={idx} className="flex flex-col items-center gap-1.5 h-full justify-end">
                     <div
                       className="w-full max-w-[28px] bg-emerald-500 rounded-t-lg transition-all"
-                      style={{ height: `${Math.max((d.amount / max7Day) * 100, 8)}%` }}
-                      title={`Rp ${d.amount.toLocaleString("id-ID")}`}
-                    />
-                    <span className="text-[11px] opacity-60">{d.label}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* 5 Transaksi Terakhir */}
-            <div>
-              <div className="flex justify-between items-center mb-2.5">

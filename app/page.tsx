@@ -471,7 +471,9 @@ export default function Home() {
   const healthStatus = thisMonthInc === 0 && thisMonthExp === 0
     ? { label: "No Activity", badge: "bg-neutral-500/10 text-neutral-400", bar: "bg-neutral-400", width: 0, desc: "Record income & expenses to track health" }
     : thisMonthInc === 0 && thisMonthExp > 0
-      ? { label: "No Income", badge: "bg-[#1D1E20] text-white dark:bg-emerald-500/20 dark:text-emerald-400", bar: "bg-emerald-500", width: 35, desc: "No monthly income recorded yet — add income to measure savings rate" }
+      ? totalInit > 0
+        ? { label: "Starting Capital", badge: "bg-emerald-500/15 text-emerald-600", bar: "bg-emerald-500", width: Math.min(Math.max(Math.round((netBalance / Math.max(totalInit, 1)) * 100), 15), 100), desc: `Covered by starting balance (Rp ${totalInit.toLocaleString("id-ID")}) — add monthly income to track savings rate` }
+        : { label: "No Income", badge: "bg-[#1D1E20] text-white dark:bg-emerald-500/20 dark:text-emerald-400", bar: "bg-emerald-500", width: 35, desc: "No monthly income recorded yet — add income to measure savings rate" }
       : savingsRate >= 20
         ? { label: "Healthy", badge: "bg-emerald-500/15 text-emerald-600", bar: "bg-emerald-500", width: Math.min(savingsRate, 100), desc: `Saving ${savingsRate}% of monthly income` }
         : savingsRate >= 0
@@ -624,11 +626,8 @@ export default function Home() {
           <div className="space-y-5">
             <div onClick={() => setShowAccountsModal(true)} className="bg-[#1D1E20] text-white p-6 rounded-[28px] shadow-xl space-y-4 cursor-pointer active:scale-[0.99] transition">
               <div className="flex justify-between items-center text-xs text-neutral-400">
-                <span>{activeAcc ? `${activeAcc.name} Balance` : "Total Net Balance"} <span className="text-[10px] opacity-60">• Tap for details</span></span>
+                <span>{activeAcc ? `${activeAcc.name} Balance` : "Total Net Balance"}</span>
                 <div onClick={(e) => e.stopPropagation()} className="flex items-center gap-1.5">
-                  {accounts.length >= 2 && (
-                    <button onClick={() => { setTfFrom(accounts[0]?.name || ""); setTfTo(accounts[1]?.name || ""); setShowTransfer(!showTransfer); setShowAddAcc(false); }} className="text-white font-bold bg-white/10 px-2.5 py-1 rounded-full">⇄ Transfer</button>
-                  )}
                   <button onClick={() => { setShowAddAcc(!showAddAcc); setShowTransfer(false); }} className="text-white font-bold flex items-center gap-1 bg-white/10 px-2.5 py-1 rounded-full"><Plus size={12} /> Account</button>
                 </div>
               </div>
@@ -1092,13 +1091,24 @@ export default function Home() {
               ))}
             </div>
 
-            <button
-              type="button"
-              onClick={() => { setShowAccountsModal(false); setShowAddAcc(true); setShowTransfer(false); }}
-              className="w-full bg-emerald-600 text-white py-2.5 rounded-2xl text-xs font-bold flex items-center justify-center gap-1"
-            >
-              <Plus size={14} /> Add New Account
-            </button>
+            <div className="flex gap-2">
+              {accounts.length >= 2 && (
+                <button
+                  type="button"
+                  onClick={() => { setShowAccountsModal(false); setTfFrom(accounts[0]?.name || ""); setTfTo(accounts[1]?.name || ""); setShowTransfer(true); setShowAddAcc(false); }}
+                  className={`flex-1 py-2.5 rounded-2xl border text-xs font-bold ${cardBg}`}
+                >
+                  ⇄ Transfer
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => { setShowAccountsModal(false); setShowAddAcc(true); setShowTransfer(false); }}
+                className="flex-1 bg-emerald-600 text-white py-2.5 rounded-2xl text-xs font-bold flex items-center justify-center gap-1"
+              >
+                <Plus size={14} /> Add Account
+              </button>
+            </div>
           </div>
         </div>
       )}

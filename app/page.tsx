@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import { createClient, User } from "@supabase/supabase-js";
-import { Settings, Utensils, Car, ShoppingBag, Zap, Gamepad2, HeartPulse, GraduationCap, Briefcase, Coins, Eye, EyeOff, Camera, Mic, Lock, Unlock, X, Pencil, ChevronLeft, Send, Trash2, Plus, LogOut, Search, Sun, Moon, Target, LayoutGrid, Receipt, BarChart3 } from "lucide-react";
+import { ShieldCheck, Stethoscope, Plane, Laptop, Smartphone, Home as HomeIcon, Heart, TrendingUp, Settings, Utensils, Car, ShoppingBag, Zap, Gamepad2, HeartPulse, GraduationCap, Briefcase, Coins, Eye, EyeOff, Camera, Mic, Lock, Unlock, X, Pencil, ChevronLeft, Send, Trash2, Plus, LogOut, Search, Sun, Moon, Target, LayoutGrid, Receipt, BarChart3 } from "lucide-react";
 
 const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
 type TabType = "dashboard" | "history" | "goals" | "analytics";
@@ -9,6 +9,23 @@ interface Transaction { id: string; type: "income" | "expense"; amount: number; 
 interface Account { id: string; name: string; type?: string; initial_balance: number; }
 interface Budget { id: string; category: string; limit_amount: number; }
 interface Goal { id: string; title: string; target_amount: number; saved_amount: number; category?: string; subcategory?: string; }
+
+const getGoalIcon = (cat?: string, subcat?: string, size = 18) => {
+  const c = (cat || "").toLowerCase();
+  const sc = (subcat || "").toLowerCase();
+  if (sc.includes("medical")) return <Stethoscope size={size} />;
+  if (sc.includes("smartphone")) return <Smartphone size={size} />;
+  if (sc.includes("laptop") || sc.includes("pc")) return <Laptop size={size} />;
+  if (c.includes("emergency")) return <ShieldCheck size={size} />;
+  if (c.includes("travel") || c.includes("holiday")) return <Plane size={size} />;
+  if (c.includes("gadget") || c.includes("tech")) return <Laptop size={size} />;
+  if (c.includes("home") || c.includes("property")) return <HomeIcon size={size} />;
+  if (c.includes("vehicle")) return <Car size={size} />;
+  if (c.includes("educat")) return <GraduationCap size={size} />;
+  if (c.includes("life") || c.includes("family") || sc.includes("wedding")) return <Heart size={size} />;
+  if (c.includes("invest")) return <TrendingUp size={size} />;
+  return <Target size={size} />;
+};
 
 const GOAL_CATEGORIES: Record<string, string[]> = {
   "Emergency Fund": ["3-Month Reserve", "6-Month Reserve", "Medical Buffer"],
@@ -496,7 +513,7 @@ export default function Home() {
 
               <div className="space-y-3">
                 <div className="flex justify-between items-start">
-                  <div className="w-12 h-12 rounded-2xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center"><Target size={22} /></div>
+                  <div className="w-12 h-12 rounded-2xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center">{getGoalIcon(liveGoal.category, liveGoal.subcategory, 22)}</div>
                   <div className="text-right">
                     <span className="inline-block px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-600 text-xs font-extrabold">↑ +{pct}%</span>
                     <p className="text-[10px] text-neutral-400 mt-1">Progress to target</p>
@@ -705,7 +722,7 @@ export default function Home() {
                     <div className="flex justify-between items-center">
                       <div className="flex items-center gap-3">
                         <div className={`w-10 h-10 rounded-2xl flex items-center justify-center ${isSecond ? "bg-amber-500/15 text-amber-500" : "bg-emerald-500/15 text-emerald-500"}`}>
-                          <Target size={18} />
+                          {getGoalIcon(g.category, g.subcategory, 18)}
                         </div>
                         <div><p className="font-bold text-sm">{g.title}</p><p className="text-[10px] text-neutral-400 font-semibold">{g.category || "Savings"} • {g.subcategory || "General"}</p></div>
                       </div>
@@ -782,6 +799,15 @@ export default function Home() {
             {showAddGoal && (
               <form onSubmit={addGoal} className={`p-4 rounded-3xl border space-y-2.5 ${cardBg}`}>
                 <input type="text" required placeholder="Goal Title (e.g. Bali Trip, MacBook)" value={gTitle} onChange={(e) => setGTitle(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
+                <div className="flex items-center gap-2.5 p-2.5 rounded-2xl bg-neutral-500/5">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center shrink-0">
+                    {getGoalIcon(gCat, gSubcat, 18)}
+                  </div>
+                  <div className="text-xs">
+                    <p className="font-bold">{gCat}</p>
+                    <p className="text-[11px] text-neutral-400">{gSubcat}</p>
+                  </div>
+                </div>
                 <div className="grid grid-cols-2 gap-2">
                   <select value={gCat} onChange={(e) => { const c = e.target.value; setGCat(c); setGSubcat(GOAL_CATEGORIES[c]?.[0] || "General"); }} className="px-3 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold">
                     {Object.keys(GOAL_CATEGORIES).map((c) => (<option key={c} value={c}>{c}</option>))}
@@ -801,7 +827,16 @@ export default function Home() {
                 return (
                   <div key={g.id} className={`p-4 rounded-3xl border space-y-2.5 ${cardBg}`}>
                     <div className="flex justify-between items-center">
-                      <div><p className="font-bold text-sm">{g.title}</p><p className="text-[11px] text-neutral-400">Rp {Number(g.saved_amount).toLocaleString("id-ID")} / Rp {Number(g.target_amount).toLocaleString("id-ID")} ({pct}%)</p></div>
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-2xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center shrink-0">
+                          {getGoalIcon(g.category, g.subcategory, 18)}
+                        </div>
+                        <div>
+                          <p className="font-bold text-sm">{g.title}</p>
+                          <p className="text-[10px] font-semibold text-emerald-600">{g.category || "Savings"} • {g.subcategory || "General"}</p>
+                          <p className="text-[11px] text-neutral-400">Rp {Number(g.saved_amount).toLocaleString("id-ID")} / Rp {Number(g.target_amount).toLocaleString("id-ID")} ({pct}%)</p>
+                        </div>
+                      </div>
                       <div className="flex items-center gap-2">
                         <button onClick={() => { setEditingGoal(g); setEditGTitle(g.title); setEditGTarget(Number(g.target_amount).toLocaleString("id-ID")); }} className="text-neutral-400 hover:text-neutral-900"><Pencil size={14} /></button>
                         <button onClick={() => deleteGoal(g.id)} className="text-neutral-300 hover:text-rose-500"><Trash2 size={14} /></button>

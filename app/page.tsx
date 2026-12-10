@@ -102,6 +102,7 @@ export default function Home() {
   const [mCat, setMCat] = useState(BUDGET_CATEGORIES[0]);
   const [mAcc, setMAcc] = useState("Cash");
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
+  const [detailTx, setDetailTx] = useState<Transaction | null>(null);
   const [editNote, setEditNote] = useState("");
   const [editAmount, setEditAmount] = useState("");
   const [editType, setEditType] = useState<"income" | "expense">("expense");
@@ -791,7 +792,7 @@ export default function Home() {
             <div className="space-y-2.5">
               <div className="flex justify-between items-center"><h3 className="font-bold text-sm">Recent Activity</h3><button onClick={() => setTab("history")} className="text-xs text-neutral-400 font-semibold">See All</button></div>
               {transactions.slice(0, 4).map((t) => (
-                <div key={t.id} className={`p-3.5 rounded-2xl border flex justify-between items-center ${cardBg}`}>
+                <div key={t.id} onClick={() => setDetailTx(t)} className={`p-3.5 rounded-2xl border flex justify-between items-center cursor-pointer active:scale-[0.99] transition ${cardBg}`}>
                   <div className="flex items-center gap-3"><div className="w-10 h-10 rounded-2xl bg-neutral-500/10 flex items-center justify-center shrink-0">{getCategoryIcon(t.category)}</div><div><p className="font-bold text-sm">{t.note}</p><p className="text-[11px] text-neutral-400">{t.category} • {t.account || "Cash"}</p></div></div>
                   <p className={`font-extrabold text-sm ${t.type === "income" ? "text-emerald-500" : ""}`}>{t.type === "income" ? "+" : "-"}Rp {Number(t.amount).toLocaleString("id-ID")}</p>
                 </div>
@@ -815,7 +816,7 @@ export default function Home() {
             {filteredTx.length === 0 && <p className="text-xs text-neutral-400 text-center py-6">No transactions in this period.</p>}
             {filteredTx.map((t) => (
               <div key={t.id} className={`p-3.5 rounded-2xl border flex justify-between items-center ${cardBg}`}>
-                <div className="flex items-center gap-3 min-w-0"><div className="w-10 h-10 rounded-2xl bg-neutral-500/10 flex items-center justify-center shrink-0">{getCategoryIcon(t.category)}</div><div className="truncate"><p className="font-bold text-sm truncate">{t.note}</p><p className="text-[11px] text-neutral-400">{t.category} • {t.account || "Cash"} • {new Date(t.created_at).toLocaleDateString("en-GB")}</p></div></div>
+                <div onClick={() => setDetailTx(t)} className="flex items-center gap-3 min-w-0 flex-1 cursor-pointer"><div className="w-10 h-10 rounded-2xl bg-neutral-500/10 flex items-center justify-center shrink-0">{getCategoryIcon(t.category)}</div><div className="truncate"><p className="font-bold text-sm truncate">{t.note}</p><p className="text-[11px] text-neutral-400">{t.category} • {t.account || "Cash"} • {new Date(t.created_at).toLocaleDateString("en-GB")}</p></div></div>
                 <div className="flex items-center gap-2 shrink-0">
                   <p className={`font-extrabold text-sm ${t.category === "Internal Transfer" ? "text-neutral-400" : t.type === "income" ? "text-emerald-500" : ""}`}>{t.type === "income" ? "+" : "-"}Rp {Number(t.amount).toLocaleString("id-ID")}</p>
                   <button onClick={() => startEditTx(t)} className="text-neutral-400 hover:text-neutral-900 p-1"><Pencil size={14} /></button>
@@ -1044,6 +1045,57 @@ export default function Home() {
           </form>
         </div>
       )}
+
+      {detailTx && (() => {
+        const dt = new Date(detailTx.created_at);
+        const dayStr = dt.toLocaleDateString("id-ID", { weekday: "long", timeZone: "Asia/Jakarta" });
+        const dateStr = dt.toLocaleDateString("id-ID", { day: "2-digit", month: "long", year: "numeric", timeZone: "Asia/Jakarta" });
+        const timeStr = dt.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" });
+        const matchedAcc = accounts.find((a) => a.name.toLowerCase() === (detailTx.account || "Cash").toLowerCase());
+        const accTypeLabel = matchedAcc?.type || ((detailTx.account || "Cash").toLowerCase() === "cash" ? "Cash" : "Wallet / Account");
+        const isTransfer = detailTx.category === "Internal Transfer";
+        return (
+          <div onClick={() => setDetailTx(null)} className="fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center p-4">
+            <div onClick={(e) => e.stopPropagation()} className={`w-full max-w-sm p-5 rounded-[32px] border shadow-2xl space-y-4 ${cardBg}`}>
+              <div className="flex justify-between items-center">
+                <span className={`px-3 py-1 rounded-full text-[11px] font-extrabold ${isTransfer ? "bg-neutral-500/10 text-neutral-400" : detailTx.type === "income" ? "bg-emerald-500/15 text-emerald-600" : "bg-rose-500/15 text-rose-500"}`}>
+                  {isTransfer ? "⇄ TRANSFER" : detailTx.type === "income" ? "↑ INCOME" : "↓ EXPENSE"}
+                </span>
+                <button type="button" onClick={() => setDetailTx(null)} className="p-1.5 rounded-full bg-neutral-500/10"><X size={16} /></button>
+              </div>
+
+              <div className="flex items-center gap-3.5">
+                <div className="w-12 h-12 rounded-2xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center shrink-0">
+                  {getCategoryIcon(detailTx.category)}
+                </div>
+                <div className="min-w-0">
+                  <p className="font-extrabold text-base leading-snug break-words">{detailTx.note}</p>
+                  <p className={`text-xl font-extrabold mt-0.5 ${isTransfer ? "text-neutral-400" : detailTx.type === "income" ? "text-emerald-600" : "text-rose-500"}`}>
+                    {detailTx.type === "income" ? "+" : "-"}Rp {Number(detailTx.amount).toLocaleString("id-ID")}
+                  </p>
+                </div>
+              </div>
+
+              <div className={`p-4 rounded-2xl space-y-2.5 text-xs ${darkMode ? "bg-white/5" : "bg-[#F6F7F9]"}`}>
+                <div className="flex justify-between"><span className="text-neutral-400">Day</span><span className="font-bold">{dayStr}</span></div>
+                <div className="flex justify-between"><span className="text-neutral-400">Date</span><span className="font-bold">{dateStr}</span></div>
+                <div className="flex justify-between"><span className="text-neutral-400">Time</span><span className="font-bold">{timeStr} WIB</span></div>
+                <div className="flex justify-between"><span className="text-neutral-400">Account / Type</span><span className="font-bold">{detailTx.account || "Cash"} ({accTypeLabel})</span></div>
+                <div className="flex justify-between"><span className="text-neutral-400">Category</span><span className="font-bold">{detailTx.category}</span></div>
+              </div>
+
+              <div className="flex gap-2">
+                <button type="button" onClick={() => { const target = detailTx; setDetailTx(null); startEditTx(target); }} className={`flex-1 py-2.5 rounded-2xl border text-xs font-bold flex items-center justify-center gap-1.5 ${cardBg}`}>
+                  <Pencil size={13} /> Edit
+                </button>
+                <button type="button" onClick={() => setDetailTx(null)} className="flex-1 bg-[#1D1E20] text-white py-2.5 rounded-2xl text-xs font-bold">
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {editingTx && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-5">

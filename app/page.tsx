@@ -34,6 +34,12 @@ export default function Home() {
   const [appPin, setAppPin] = useState<string>("");
   const [isLocked, setIsLocked] = useState(false);
   const [pinInput, setPinInput] = useState("");
+  const [showAddTx, setShowAddTx] = useState(false);
+  const [mType, setMType] = useState<"expense" | "income">("expense");
+  const [mNote, setMNote] = useState("");
+  const [mAmount, setMAmount] = useState("");
+  const [mCat, setMCat] = useState(BUDGET_CATEGORIES[0]);
+  const [mAcc, setMAcc] = useState("Cash");
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
   const [editNote, setEditNote] = useState("");
   const [editAmount, setEditAmount] = useState("");
@@ -109,7 +115,7 @@ export default function Home() {
     if (res.ok) {
       const data = await res.json();
       if (data.reply) setAiReply(data.reply);
-      if (!imgBase64) setInput("");
+      if (!imgBase64) setInput(""); setShowAddTx(false);
       await loadAll();
     }
     setLoading(false);
@@ -156,6 +162,16 @@ export default function Home() {
         setAiReply("Kunci PIN 4-digit aktif!");
       }
     }
+  };
+
+  const saveManualTx = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const amt = parseNumber(mAmount);
+    if (!mNote || amt <= 0) return;
+    await supabase.from("transactions").insert({
+      type: mType, amount: amt, category: mCat, account: mAcc, note: mNote
+    });
+    setMNote(""); setMAmount(""); setShowAddTx(false); await loadAll();
   };
 
   const addAccount = async (e: React.FormEvent) => {
@@ -560,31 +576,69 @@ export default function Home() {
         </div>
       )}
 
-      <div className="fixed bottom-3 left-4 right-4 z-50">
-        <div className="max-w-lg mx-auto space-y-2">
-          {aiReply && (
-            <div className={`px-4 py-2.5 rounded-2xl border shadow-lg text-xs flex justify-between items-start gap-2 ${cardBg}`}>
-              <p className="leading-relaxed">{aiReply}</p>
-              <button type="button" onClick={() => setAiReply("")} className="text-neutral-400 shrink-0"><X size={14} /></button>
+      {showAddTx && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center p-4">
+          <div className={`w-full max-w-md p-5 rounded-[32px] border shadow-2xl space-y-4 ${cardBg}`}>
+            <div className="flex justify-between items-center">
+              <h3 className="font-extrabold text-base">Add Transaction</h3>
+              <button type="button" onClick={() => setShowAddTx(false)} className="p-1.5 rounded-full bg-neutral-500/10"><X size={16} /></button>
             </div>
-          )}
-          <form onSubmit={(e) => handleSend(e)} className={`p-1.5 rounded-full border shadow-lg flex items-center gap-1.5 ${cardBg}`}>
-            <label className="p-2 rounded-full text-neutral-500 hover:bg-neutral-500/10 cursor-pointer shrink-0" title="Scan Receipt">
-              <Camera size={16} />
-              <input type="file" accept="image/*" capture="environment" onChange={handleReceiptUpload} className="hidden" />
-            </label>
-            <button type="button" onClick={startVoiceInput} className={`p-2 rounded-full shrink-0 ${listening ? "bg-rose-500 text-white animate-pulse" : "text-neutral-500 hover:bg-neutral-500/10"}`} title="Voice Input">
-              <Mic size={16} />
-            </button>
-            <input type="text" value={input} onChange={(e) => setInput(e.target.value)} placeholder={loading ? "AI thinking..." : listening ? "Listening..." : "Chat / Tanya sisa budget..."} disabled={loading} className="flex-1 bg-transparent px-2 py-1.5 text-xs focus:outline-none min-w-0" />
-            <button type="submit" disabled={loading} className="bg-[#1D1E20] text-white p-2 rounded-full shrink-0"><Send size={14} /></button>
-          </form>
-          <div className={`py-2.5 px-6 rounded-full border shadow-xl flex justify-between items-center ${cardBg}`}>
-            <button onClick={() => setTab("dashboard")} className={`p-2 rounded-full transition ${tab === "dashboard" ? "bg-[#1D1E20] text-white" : "text-neutral-400"}`}><LayoutGrid size={18} /></button>
-            <button onClick={() => setTab("history")} className={`p-2 rounded-full transition ${tab === "history" ? "bg-[#1D1E20] text-white" : "text-neutral-400"}`}><Receipt size={18} /></button>
-            <button onClick={() => setTab("goals")} className={`p-2 rounded-full transition ${tab === "goals" ? "bg-[#1D1E20] text-white" : "text-neutral-400"}`}><Target size={18} /></button>
-            <button onClick={() => setTab("analytics")} className={`p-2 rounded-full transition ${tab === "analytics" ? "bg-[#1D1E20] text-white" : "text-neutral-400"}`}><BarChart3 size={18} /></button>
+
+            {aiReply && (
+              <div className="px-3.5 py-2.5 rounded-2xl bg-emerald-500/10 text-emerald-600 text-xs flex justify-between items-center">
+                <span>{aiReply}</span>
+                <button type="button" onClick={() => setAiReply("")}><X size={13} /></button>
+              </div>
+            )}
+
+            <div className="space-y-2">
+              <p className="text-[11px] font-bold text-neutral-400">AI Quick Input / Voice / Scan Receipt</p>
+              <form onSubmit={(e) => handleSend(e)} className="p-1.5 rounded-full bg-neutral-500/10 flex items-center gap-1.5">
+                <label className="p-2 rounded-full bg-white dark:bg-neutral-800 cursor-pointer shrink-0 shadow-xs" title="Scan Receipt">
+                  <Camera size={16} />
+                  <input type="file" accept="image/*" capture="environment" onChange={handleReceiptUpload} className="hidden" />
+                </label>
+                <button type="button" onClick={startVoiceInput} className={`p-2 rounded-full shrink-0 shadow-xs ${listening ? "bg-rose-500 text-white animate-pulse" : "bg-white dark:bg-neutral-800"}`} title="Voice">
+                  <Mic size={16} />
+                </button>
+                <input type="text" value={input} onChange={(e) => setInput(e.target.value)} placeholder={loading ? "Processing..." : listening ? "Listening..." : "e.g. Coffee 25k via GoPay..."} disabled={loading} className="flex-1 bg-transparent px-2 py-1.5 text-xs focus:outline-none min-w-0" />
+                <button type="submit" disabled={loading} className="bg-[#1D1E20] text-white p-2 rounded-full shrink-0"><Send size={14} /></button>
+              </form>
+            </div>
+
+            <div className="border-t border-neutral-500/10 pt-3 space-y-2.5">
+              <p className="text-[11px] font-bold text-neutral-400">Or Enter Manually</p>
+              <form onSubmit={saveManualTx} className="space-y-2.5">
+                <div className="grid grid-cols-2 gap-2">
+                  <button type="button" onClick={() => setMType("expense")} className={`py-2 rounded-xl text-xs font-bold ${mType === "expense" ? "bg-[#1D1E20] text-white" : "bg-neutral-500/10"}`}>Expense</button>
+                  <button type="button" onClick={() => setMType("income")} className={`py-2 rounded-xl text-xs font-bold ${mType === "income" ? "bg-emerald-600 text-white" : "bg-neutral-500/10"}`}>Income</button>
+                </div>
+                <input type="text" required placeholder="Note (e.g. Lunch, Salary)" value={mNote} onChange={(e) => setMNote(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs focus:outline-none" />
+                <input type="text" inputMode="numeric" required placeholder="Amount Rp (e.g. 50.000)" value={mAmount} onChange={(e) => setMAmount(formatThousand(e.target.value))} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs focus:outline-none" />
+                <div className="grid grid-cols-2 gap-2">
+                  <select value={mCat} onChange={(e) => setMCat(e.target.value)} className="px-3 py-2.5 rounded-xl bg-neutral-500/10 text-xs focus:outline-none">
+                    {[...BUDGET_CATEGORIES, "Salary", "Investment"].map((c) => (<option key={c} value={c}>{c}</option>))}
+                  </select>
+                  <select value={mAcc} onChange={(e) => setMAcc(e.target.value)} className="px-3 py-2.5 rounded-xl bg-neutral-500/10 text-xs focus:outline-none">
+                    {["Cash", ...accounts.map((a) => a.name)].filter((v, i, a) => a.indexOf(v) === i).map((acc) => (<option key={acc} value={acc}>{acc}</option>))}
+                  </select>
+                </div>
+                <button type="submit" className="w-full bg-[#1D1E20] text-white py-3 rounded-2xl text-xs font-bold">Save Transaction</button>
+              </form>
+            </div>
           </div>
+        </div>
+      )}
+
+      <div className="fixed bottom-4 left-4 right-4 z-40">
+        <div className={`max-w-md mx-auto h-16 px-6 rounded-[32px] border shadow-xl flex justify-between items-center relative ${cardBg}`}>
+          <button onClick={() => setTab("dashboard")} className={`p-2 transition ${tab === "dashboard" ? "text-[#1D1E20] dark:text-white scale-110" : "text-neutral-400"}`}><LayoutGrid size={21} /></button>
+          <button onClick={() => setTab("history")} className={`p-2 transition ${tab === "history" ? "text-[#1D1E20] dark:text-white scale-110" : "text-neutral-400"}`}><Receipt size={21} /></button>
+          <button onClick={() => setShowAddTx(true)} className="w-14 h-14 -mt-7 rounded-full bg-[#1D1E20] dark:bg-white text-white dark:text-[#1D1E20] shadow-xl flex items-center justify-center hover:scale-105 active:scale-95 transition">
+            <Plus size={26} />
+          </button>
+          <button onClick={() => setTab("goals")} className={`p-2 transition ${tab === "goals" ? "text-[#1D1E20] dark:text-white scale-110" : "text-neutral-400"}`}><Target size={21} /></button>
+          <button onClick={() => setTab("analytics")} className={`p-2 transition ${tab === "analytics" ? "text-[#1D1E20] dark:text-white scale-110" : "text-neutral-400"}`}><BarChart3 size={21} /></button>
         </div>
       </div>
     </div>

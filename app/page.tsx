@@ -5,7 +5,7 @@ import { ShieldCheck, Stethoscope, Plane, Laptop, Smartphone, Home as HomeIcon, 
 
 const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
 type TabType = "dashboard" | "history" | "goals" | "analytics";
-interface Transaction { id: string; type: "income" | "expense"; amount: number; category: string; account?: string; note: string; created_at: string; }
+interface Transaction { id: string; type: "income" | "expense"; amount: number; category: string; subcategory?: string; account?: string; note: string; created_at: string; }
 interface Account { id: string; name: string; type?: string; initial_balance: number; }
 interface Budget { id: string; category: string; subcategory?: string; limit_amount: number; }
 
@@ -100,6 +100,8 @@ export default function Home() {
   const [mNote, setMNote] = useState("");
   const [mAmount, setMAmount] = useState("");
   const [mCat, setMCat] = useState(BUDGET_CATEGORIES[0]);
+  const [mSubcat, setMSubcat] = useState("Daily Meals");
+  const [selectedBreakdownCat, setSelectedBreakdownCat] = useState<string | null>(null);
   const [mAcc, setMAcc] = useState("Cash");
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
   const [detailTx, setDetailTx] = useState<Transaction | null>(null);
@@ -323,7 +325,7 @@ export default function Home() {
     const amt = parseNumber(mAmount);
     if (!mNote || amt <= 0) return;
     await supabase.from("transactions").insert({
-      type: mType, amount: amt, category: mCat, account: mAcc, note: mNote
+      type: mType, amount: amt, category: mCat, subcategory: mSubcat, account: mAcc, note: mNote
     });
     setMNote(""); setMAmount(""); setShowAddTx(false); await loadAll();
   };
@@ -933,7 +935,7 @@ export default function Home() {
                   if (t.type !== "expense" || !t.created_at?.startsWith(thisMonthKey)) return false;
                   if (t.category?.toLowerCase() !== b.category.toLowerCase()) return false;
                   if (isAllSub) return true;
-                  return t.note?.toLowerCase().includes(sub.toLowerCase());
+                  return (t.subcategory || "").toLowerCase() === sub.toLowerCase() || t.note?.toLowerCase().includes(sub.toLowerCase());
                 }).reduce((a, c) => a + Number(c.amount), 0);
                 const rawPct = Number(b.limit_amount) > 0 ? Math.round((used / Number(b.limit_amount)) * 100) : 0;
                 const barWidth = used > 0 ? Math.min(Math.max(rawPct, 6), 100) : 0;
@@ -965,6 +967,77 @@ export default function Home() {
           </div>
         )}
 
+        {(tab as string) === "cat_detail" && selectedBreakdownCat && (() => {
+          const catTxs = transactions.filter((t) => t.type === "expense" && isRealFlow(t) && t.category.toLowerCase() === selectedBreakdownCat.toLowerCase());
+          const catTotal = catTxs.reduce((a, b) => a + Number(b.amount), 0);
+          const shareOfAll = totalExpense > 0 ? Math.round((catTotal / totalExpense) * 100) : 0;
+          const subMap: Record<string, number> = {};
+          catTxs.forEach((t) => {
+            const k = t.subcategory && t.subcategory !== "General" ? t.subcategory : t.note;
+            subMap[k] = (subMap[k] || 0) + Number(t.amount);
+          });
+          const slices = Object.entries(subMap).sort((a, b) => b[1] - a[1]);
+          const palette = ["#F43F5E", "#FB7185", "#FDA4AF", "#1D1E20", "#52525B", "#A1A1AA"];
+          let cumPct = 0;
+          const stops = slices.map(([, val], i) => {
+            const p = catTotal > 0 ? (val / catTotal) * 100 : 0;
+            const start = cumPct;
+            cumPct += p;
+            return `${palette[i % palette.length]} ${start.toFixed(1)}% ${cumPct.toFixed(1)}%`;
+          });
+          const conicBg = stops.length > 0 ? `conic-gradient(${stops.join(", ")})` : "conic-gradient(#E5E7EB 0% 100%)";
+
+          return (
+            <div className="space-y-5">
+              <div className="flex justify-between items-center">
+                <button onClick={() => { setSelectedBreakdownCat(null); setTab("analytics"); }} className={`p-2.5 rounded-full border ${cardBg}`}><ChevronLeft size={18} /></button>
+                <span className="font-bold text-sm">{selectedBreakdownCat} Analytics</span>
+                <div className="w-9" />
+              </div>
+
+              <div className={`p-5 rounded-[28px] border space-y-5 ${cardBg}`}>
+                <div className="flex flex-col items-center justify-center pt-1">
+                  <div className="w-44 h-44 rounded-full flex items-center justify-center shadow-inner relative" style={{ background: conicBg }}>
+                    <div className={`w-28 h-28 rounded-full flex flex-col items-center justify-center text-center px-2 ${darkMode ? "bg-[#1C1E22]" : "bg-white"}`}>
+                      <span className="text-[10px] font-bold text-neutral-400">{shareOfAll}% of Total</span>
+                      <span className="text-xs font-extrabold text-rose-500 mt-0.5">Rp {catTotal.toLocaleString("id-ID")}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <p className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider">Breakdown Percentage</p>
+                  {slices.map(([label, val], idx) => {
+                    const p = catTotal > 0 ? Math.round((val / catTotal) * 100) : 0;
+                    return (
+                      <div key={label} className="flex justify-between items-center text-xs py-1 border-b border-neutral-500/10 last:border-0">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: palette[idx % palette.length] }} />
+                          <span className="font-bold truncate">{label}</span>
+                        </div>
+                        <span className="font-extrabold shrink-0 ml-2">{p}% • Rp {val.toLocaleString("id-ID")}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="space-y-2.5">
+                <h3 className="font-bold text-sm">Transactions ({catTxs.length})</h3>
+                {catTxs.map((t) => (
+                  <div key={t.id} onClick={() => setDetailTx(t)} className={`p-3.5 rounded-2xl border flex justify-between items-center cursor-pointer ${cardBg}`}>
+                    <div className="min-w-0">
+                      <p className="font-bold text-sm truncate">{t.note}</p>
+                      <p className="text-[11px] text-neutral-400">{t.subcategory || t.category} • {t.account || "Cash"} • {new Date(t.created_at).toLocaleDateString("en-GB")}</p>
+                    </div>
+                    <p className="font-extrabold text-sm text-rose-500 shrink-0">-Rp {Number(t.amount).toLocaleString("id-ID")}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
+
         {tab === "analytics" && (
           <div className="space-y-4">
             <h2 className="font-extrabold text-base">Analytics</h2>
@@ -981,10 +1054,27 @@ export default function Home() {
               </div>
             </div>
             <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
-              <h3 className="font-bold text-xs text-neutral-400">Category Breakdown</h3>
+              <div className="flex justify-between items-center">
+                <h3 className="font-bold text-xs text-neutral-400">Category Breakdown</h3>
+                <span className="text-[10px] text-neutral-400">Tap category for Pie Chart</span>
+              </div>
+              {categoryBreakdown.length === 0 && <p className="text-xs text-neutral-400">No expense data yet.</p>}
               {categoryBreakdown.map(([cat, amt]) => {
                 const pct = totalExpense > 0 ? Math.round((amt / totalExpense) * 100) : 0;
-                return (<div key={cat} className="space-y-1"><div className="flex justify-between text-xs font-bold"><span>{cat} ({pct}%)</span><span>Rp {amt.toLocaleString("id-ID")}</span></div><div className="w-full h-2 bg-neutral-500/10 rounded-full overflow-hidden"><div className="h-full bg-[#1D1E20] dark:bg-white rounded-full" style={{ width: `${pct}%` }} /></div></div>);
+                return (
+                  <div key={cat} onClick={() => { setSelectedBreakdownCat(cat); setTab("cat_detail" as TabType); }} className="space-y-1.5 cursor-pointer active:scale-[0.99] transition py-1">
+                    <div className="flex justify-between items-center text-xs font-bold">
+                      <span className="flex items-center gap-2">
+                        <span className="w-6 h-6 rounded-lg bg-rose-500/15 text-rose-500 flex items-center justify-center">{getCategoryIcon(cat)}</span>
+                        {cat} ({pct}%)
+                      </span>
+                      <span className="text-rose-500">Rp {amt.toLocaleString("id-ID")} &gt;</span>
+                    </div>
+                    <div className="w-full h-2.5 rounded-full overflow-hidden" style={{ backgroundColor: darkMode ? "#262626" : "#E5E7EB" }}>
+                      <div className="h-full bg-rose-500 rounded-full transition-all" style={{ width: `${Math.max(pct, 6)}%` }} />
+                    </div>
+                  </div>
+                );
               })}
             </div>
             <div className={`p-5 rounded-[28px] border space-y-4 ${cardBg}`}>
@@ -1337,13 +1427,16 @@ export default function Home() {
                 <input type="text" required placeholder="Note (e.g. Lunch, Salary)" value={mNote} onChange={(e) => setMNote(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs focus:outline-none" />
                 <input type="text" inputMode="numeric" required placeholder="Amount Rp (e.g. 50.000)" value={mAmount} onChange={(e) => setMAmount(formatThousand(e.target.value))} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs focus:outline-none" />
                 <div className="grid grid-cols-2 gap-2">
-                  <select value={mCat} onChange={(e) => setMCat(e.target.value)} className="px-3 py-2.5 rounded-xl bg-neutral-500/10 text-xs focus:outline-none">
+                  <select value={mCat} onChange={(e) => { const c = e.target.value; setMCat(c); const subs = (BUDGET_SUBCATEGORIES[c] || ["General"]).filter((x) => !x.startsWith("All ")); setMSubcat(subs[0] || "General"); }} className="px-3 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold focus:outline-none">
                     {[...BUDGET_CATEGORIES, "Salary", "Investment"].map((c) => (<option key={c} value={c}>{c}</option>))}
                   </select>
-                  <select value={mAcc} onChange={(e) => setMAcc(e.target.value)} className="px-3 py-2.5 rounded-xl bg-neutral-500/10 text-xs focus:outline-none">
-                    {["Cash", ...accounts.map((a) => a.name)].filter((v, i, a) => a.indexOf(v) === i).map((acc) => (<option key={acc} value={acc}>{acc}</option>))}
+                  <select value={mSubcat} onChange={(e) => setMSubcat(e.target.value)} className="px-3 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold focus:outline-none">
+                    {((BUDGET_SUBCATEGORIES[mCat] || ["General"]).filter((x) => !x.startsWith("All "))).map((sc) => (<option key={sc} value={sc}>{sc}</option>))}
                   </select>
                 </div>
+                <select value={mAcc} onChange={(e) => setMAcc(e.target.value)} className="w-full px-3 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold focus:outline-none">
+                  {["Cash", ...accounts.map((a) => a.name)].filter((v, i, a) => a.indexOf(v) === i).map((acc) => (<option key={acc} value={acc}>Account: {acc}</option>))}
+                </select>
                 <button type="submit" className="w-full bg-[#1D1E20] text-white py-3 rounded-2xl text-xs font-bold">Save Transaction</button>
               </form>
             </div>

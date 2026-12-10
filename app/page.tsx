@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import { createClient, User } from "@supabase/supabase-js";
-import { ChevronLeft, Send, Trash2, Plus, LogOut, Search, Sun, Moon, Target, LayoutGrid, Receipt, BarChart3 } from "lucide-react";
+import { Pencil, ChevronLeft, Send, Trash2, Plus, LogOut, Search, Sun, Moon, Target, LayoutGrid, Receipt, BarChart3 } from "lucide-react";
 
 const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
 type TabType = "dashboard" | "history" | "goals" | "analytics";
@@ -29,6 +29,12 @@ export default function Home() {
   const [goals, setGoals] = useState<Goal[]>([]);
   const [selectedAccIdx, setSelectedAccIdx] = useState<number>(-1);
   const [selectedGoal, setSelectedGoal] = useState<Goal | null>(null);
+  const [editingTx, setEditingTx] = useState<Transaction | null>(null);
+  const [editNote, setEditNote] = useState("");
+  const [editAmount, setEditAmount] = useState("");
+  const [editType, setEditType] = useState<"income" | "expense">("expense");
+  const [editCat, setEditCat] = useState("");
+  const [editAcc, setEditAcc] = useState("");
   const [input, setInput] = useState("");
   const [search, setSearch] = useState("");
   const [filterType, setFilterType] = useState("all");
@@ -85,6 +91,18 @@ export default function Home() {
   };
   const deleteAccount = async (id: string) => { await supabase.from("accounts").delete().eq("id", id); setSelectedAccIdx(-1); await loadAll(); };
   const deleteTx = async (id: string) => { await supabase.from("transactions").delete().eq("id", id); await loadAll(); };
+  const startEditTx = (t: Transaction) => {
+    setEditingTx(t); setEditNote(t.note); setEditAmount(Number(t.amount).toLocaleString("id-ID"));
+    setEditType(t.type); setEditCat(t.category); setEditAcc(t.account || "Cash");
+  };
+  const saveEditTx = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingTx) return;
+    await supabase.from("transactions").update({
+      note: editNote, amount: parseNumber(editAmount), type: editType, category: editCat, account: editAcc
+    }).eq("id", editingTx.id);
+    setEditingTx(null); await loadAll();
+  };
   const addGoal = async (e: React.FormEvent) => {
     e.preventDefault(); setGoalError("");
     const target = parseNumber(gTarget);
@@ -339,7 +357,7 @@ export default function Home() {
             {filteredTx.map((t) => (
               <div key={t.id} className={`p-3.5 rounded-2xl border flex justify-between items-center ${cardBg}`}>
                 <div><p className="font-bold text-sm">{t.note}</p><p className="text-[11px] text-neutral-400">{t.category} • {t.account || "Cash"} • {new Date(t.created_at).toLocaleDateString("en-GB")}</p></div>
-                <div className="flex items-center gap-2.5"><p className={`font-extrabold text-sm ${t.type === "income" ? "text-emerald-500" : ""}`}>{t.type === "income" ? "+" : "-"}Rp {Number(t.amount).toLocaleString("id-ID")}</p><button onClick={() => deleteTx(t.id)} className="text-neutral-300 hover:text-rose-500"><Trash2 size={14} /></button></div>
+                <div className="flex items-center gap-2.5"><p className={`font-extrabold text-sm ${t.type === "income" ? "text-emerald-500" : ""}`}>{t.type === "income" ? "+" : "-"}Rp {Number(t.amount).toLocaleString("id-ID")}</p><button onClick={() => startEditTx(t)} className="text-neutral-400 hover:text-neutral-900"><Pencil size={14} /></button><button onClick={() => deleteTx(t.id)} className="text-neutral-300 hover:text-rose-500"><Trash2 size={14} /></button></div>
               </div>
             ))}
           </div>
@@ -430,6 +448,30 @@ export default function Home() {
           </div>
         )}
       </div>
+
+      {editingTx && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-5">
+          <form onSubmit={saveEditTx} className={`w-full max-w-sm p-5 rounded-[28px] border space-y-3 ${cardBg}`}>
+            <div className="flex justify-between items-center">
+              <h3 className="font-extrabold text-sm">Edit Transaction</h3>
+              <button type="button" onClick={() => setEditingTx(null)} className="text-xs text-neutral-400 font-bold">Cancel</button>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => setEditType("expense")} className={`py-2 rounded-xl text-xs font-bold ${editType === "expense" ? "bg-[#1D1E20] text-white" : "bg-neutral-500/10"}`}>Expense</button>
+              <button type="button" onClick={() => setEditType("income")} className={`py-2 rounded-xl text-xs font-bold ${editType === "income" ? "bg-emerald-600 text-white" : "bg-neutral-500/10"}`}>Income</button>
+            </div>
+            <input type="text" required placeholder="Note" value={editNote} onChange={(e) => setEditNote(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs" />
+            <input type="text" inputMode="numeric" required placeholder="Amount Rp" value={editAmount} onChange={(e) => setEditAmount(formatThousand(e.target.value))} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs" />
+            <div className="grid grid-cols-2 gap-2">
+              <select value={editCat} onChange={(e) => setEditCat(e.target.value)} className="px-3 py-2.5 rounded-xl bg-neutral-500/10 text-xs">
+                {[editCat, ...BUDGET_CATEGORIES, "Salary", "Investment", "Goal Top Up"].filter((v, i, a) => v && a.indexOf(v) === i).map((c) => (<option key={c} value={c}>{c}</option>))}
+              </select>
+              <input type="text" placeholder="Account (Cash, BCA)" value={editAcc} onChange={(e) => setEditAcc(e.target.value)} className="px-3 py-2.5 rounded-xl bg-neutral-500/10 text-xs" />
+            </div>
+            <button type="submit" className="w-full bg-[#1D1E20] text-white py-2.5 rounded-xl text-xs font-bold">Save Changes</button>
+          </form>
+        </div>
+      )}
 
       <div className="fixed bottom-3 left-4 right-4 z-50">
         <div className="max-w-lg mx-auto space-y-2">

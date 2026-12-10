@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import { createClient, User } from "@supabase/supabase-js";
-import { Camera, Mic, Lock, Unlock, X, Pencil, ChevronLeft, Send, Trash2, Plus, LogOut, Search, Sun, Moon, Target, LayoutGrid, Receipt, BarChart3 } from "lucide-react";
+import { Eye, EyeOff, Camera, Mic, Lock, Unlock, X, Pencil, ChevronLeft, Send, Trash2, Plus, LogOut, Search, Sun, Moon, Target, LayoutGrid, Receipt, BarChart3 } from "lucide-react";
 
 const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
 type TabType = "dashboard" | "history" | "goals" | "analytics";
@@ -35,6 +35,7 @@ export default function Home() {
   const [isLocked, setIsLocked] = useState(false);
   const [pinInput, setPinInput] = useState("");
   const [showAddTx, setShowAddTx] = useState(false);
+  const [hideBalance, setHideBalance] = useState(false);
   const [mType, setMType] = useState<"expense" | "income">("expense");
   const [mNote, setMNote] = useState("");
   const [mAmount, setMAmount] = useState("");
@@ -365,10 +366,26 @@ export default function Home() {
                 <span>{activeAcc ? `${activeAcc.name} Balance` : "Total Net Balance"}</span>
                 <button onClick={() => setShowAddAcc(!showAddAcc)} className="text-white font-bold flex items-center gap-1 bg-white/10 px-2.5 py-1 rounded-full"><Plus size={12} /> Account</button>
               </div>
-              <h2 className="text-3xl font-extrabold tracking-tight">Rp {displayedBalance.toLocaleString("id-ID")}</h2>
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-3xl font-extrabold tracking-tight">
+                  {hideBalance ? "Rp ••••••••" : `Rp ${displayedBalance.toLocaleString("id-ID")}`}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setHideBalance(!hideBalance)}
+                  className="p-2 rounded-full bg-white/10 text-neutral-300 hover:text-white transition shrink-0"
+                  title={hideBalance ? "Show Balance" : "Hide Balance"}
+                >
+                  {hideBalance ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
               <div className="flex justify-between text-xs pt-2 border-t border-white/10">
-                <span className="text-emerald-400 font-semibold">In: +Rp {totalIncome.toLocaleString("id-ID")}</span>
-                <span className="text-rose-400 font-semibold">Out: -Rp {totalExpense.toLocaleString("id-ID")}</span>
+                <span className="text-emerald-400 font-semibold">
+                  In: {hideBalance ? "•••••" : `+Rp ${totalIncome.toLocaleString("id-ID")}`}
+                </span>
+                <span className="text-rose-400 font-semibold">
+                  Out: {hideBalance ? "•••••" : `-Rp ${totalExpense.toLocaleString("id-ID")}`}
+                </span>
               </div>
             </div>
 

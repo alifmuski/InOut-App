@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import { createClient, User } from "@supabase/supabase-js";
-import { Eye, EyeOff, Camera, Mic, Lock, Unlock, X, Pencil, ChevronLeft, Send, Trash2, Plus, LogOut, Search, Sun, Moon, Target, LayoutGrid, Receipt, BarChart3 } from "lucide-react";
+import { Utensils, Car, ShoppingBag, Zap, Gamepad2, HeartPulse, GraduationCap, Briefcase, Coins, Eye, EyeOff, Camera, Mic, Lock, Unlock, X, Pencil, ChevronLeft, Send, Trash2, Plus, LogOut, Search, Sun, Moon, Target, LayoutGrid, Receipt, BarChart3 } from "lucide-react";
 
 const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
 type TabType = "dashboard" | "history" | "goals" | "analytics";
@@ -9,6 +9,19 @@ interface Transaction { id: string; type: "income" | "expense"; amount: number; 
 interface Account { id: string; name: string; type?: string; initial_balance: number; }
 interface Budget { id: string; category: string; limit_amount: number; }
 interface Goal { id: string; title: string; target_amount: number; saved_amount: number; }
+
+const getCategoryIcon = (cat: string) => {
+  const c = (cat || "").toLowerCase();
+  if (c.includes("food") || c.includes("drink") || c.includes("makan") || c.includes("kopi")) return <Utensils size={16} />;
+  if (c.includes("transport") || c.includes("ojek") || c.includes("bensin")) return <Car size={16} />;
+  if (c.includes("shop") || c.includes("belanja")) return <ShoppingBag size={16} />;
+  if (c.includes("bill") || c.includes("util") || c.includes("listrik") || c.includes("tagihan")) return <Zap size={16} />;
+  if (c.includes("entertain") || c.includes("hiburan") || c.includes("nonton")) return <Gamepad2 size={16} />;
+  if (c.includes("health") || c.includes("kesehatan") || c.includes("obat")) return <HeartPulse size={16} />;
+  if (c.includes("educat") || c.includes("pendidikan") || c.includes("kursus")) return <GraduationCap size={16} />;
+  if (c.includes("salary") || c.includes("gaji") || c.includes("invest")) return <Briefcase size={16} />;
+  return <Coins size={16} />;
+};
 
 const BUDGET_CATEGORIES = ["Food & Drink", "Transport", "Shopping", "Bills & Utilities", "Entertainment", "Health", "Education", "Others"];
 const formatThousand = (val: string) => { const d = val.replace(/\D/g, ""); return d ? Number(d).toLocaleString("id-ID") : ""; };
@@ -263,6 +276,19 @@ export default function Home() {
   const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   const dailyPattern = dayNames.map((day, idx) => ({ day, sum: transactions.filter((t) => t.type === "expense" && new Date(t.created_at).getDay() === idx).reduce((a, b) => a + Number(b.amount), 0) }));
   const maxPattern = Math.max(...dailyPattern.map((d) => d.sum), 1);
+
+  const last7Days = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date();
+    d.setDate(d.getDate() - (6 - i));
+    const key = d.toISOString().slice(0, 10);
+    const label = d.toLocaleDateString("id-ID", { weekday: "short" });
+    const fullDay = d.toLocaleDateString("id-ID", { weekday: "long" });
+    const sum = transactions.filter((t) => t.type === "expense" && t.created_at?.startsWith(key)).reduce((a, b) => a + Number(b.amount), 0);
+    return { key, label, fullDay, sum, isToday: i === 6 };
+  });
+  const total7Days = last7Days.reduce((a, b) => a + b.sum, 0);
+  const max7Days = Math.max(...last7Days.map((d) => d.sum), 1);
+  const highest7Day = last7Days.reduce((best, cur) => (cur.sum > best.sum ? cur : best), last7Days[0]);
   const filteredTx = transactions.filter((t) => (t.note?.toLowerCase().includes(search.toLowerCase()) || t.category?.toLowerCase().includes(search.toLowerCase())) && (filterType === "all" || t.type === filterType));
   const bgMain = darkMode ? "bg-[#121316] text-neutral-100" : "bg-[#F6F7F9] text-[#1D1E20]";
   const cardBg = darkMode ? "bg-[#1C1E22] border-neutral-800" : "bg-white border-transparent shadow-xs";
@@ -410,6 +436,38 @@ export default function Home() {
               ))}
             </div>
 
+            <div className={`p-5 rounded-[28px] border space-y-4 ${cardBg}`}>
+              <div className="flex justify-between items-start">
+                <div>
+                  <h3 className="font-extrabold text-sm">Pengeluaran 7 hari</h3>
+                  <p className="text-[11px] text-neutral-400 mt-0.5">
+                    Paling tinggi: {total7Days > 0 ? highest7Day.fullDay : "-"}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="font-extrabold text-sm">
+                    {hideBalance ? "Rp ••••••" : `Rp ${total7Days.toLocaleString("id-ID")}`}
+                  </p>
+                  <button type="button" onClick={() => setTab("analytics")} className="text-[11px] font-bold text-emerald-600 mt-0.5">
+                    Detail &gt;
+                  </button>
+                </div>
+              </div>
+              <div className="grid grid-cols-7 gap-2 items-end h-24 pt-2">
+                {last7Days.map((d) => (
+                  <div key={d.key} className="flex flex-col items-center gap-2 h-full justify-end">
+                    <div
+                      className={`w-4 rounded-full transition-all ${d.isToday ? "bg-emerald-500" : "bg-emerald-500/20"}`}
+                      style={{ height: `${d.sum > 0 ? Math.max(Math.round((d.sum / max7Days) * 56), 16) : 14}px` }}
+                    />
+                    <span className={`text-[11px] font-bold ${d.isToday ? "text-emerald-600" : "text-neutral-400"}`}>
+                      {d.label}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
             <div className="space-y-3">
               <div className="flex justify-between items-center">
                 <h3 className="font-bold text-sm">Your goals</h3>
@@ -459,7 +517,7 @@ export default function Home() {
               <div className="flex justify-between items-center"><h3 className="font-bold text-sm">Recent Activity</h3><button onClick={() => setTab("history")} className="text-xs text-neutral-400 font-semibold">See All</button></div>
               {transactions.slice(0, 4).map((t) => (
                 <div key={t.id} className={`p-3.5 rounded-2xl border flex justify-between items-center ${cardBg}`}>
-                  <div><p className="font-bold text-sm">{t.note}</p><p className="text-[11px] text-neutral-400">{t.category} • {t.account || "Cash"}</p></div>
+                  <div className="flex items-center gap-3"><div className="w-10 h-10 rounded-2xl bg-neutral-500/10 flex items-center justify-center shrink-0">{getCategoryIcon(t.category)}</div><div><p className="font-bold text-sm">{t.note}</p><p className="text-[11px] text-neutral-400">{t.category} • {t.account || "Cash"}</p></div></div>
                   <p className={`font-extrabold text-sm ${t.type === "income" ? "text-emerald-500" : ""}`}>{t.type === "income" ? "+" : "-"}Rp {Number(t.amount).toLocaleString("id-ID")}</p>
                 </div>
               ))}
@@ -476,7 +534,7 @@ export default function Home() {
             </div>
             {filteredTx.map((t) => (
               <div key={t.id} className={`p-3.5 rounded-2xl border flex justify-between items-center ${cardBg}`}>
-                <div><p className="font-bold text-sm">{t.note}</p><p className="text-[11px] text-neutral-400">{t.category} • {t.account || "Cash"} • {new Date(t.created_at).toLocaleDateString("en-GB")}</p></div>
+                <div className="flex items-center gap-3"><div className="w-10 h-10 rounded-2xl bg-neutral-500/10 flex items-center justify-center shrink-0">{getCategoryIcon(t.category)}</div><div><p className="font-bold text-sm">{t.note}</p><p className="text-[11px] text-neutral-400">{t.category} • {t.account || "Cash"} • {new Date(t.created_at).toLocaleDateString("en-GB")}</p></div></div>
                 <div className="flex items-center gap-2.5"><p className={`font-extrabold text-sm ${t.type === "income" ? "text-emerald-500" : ""}`}>{t.type === "income" ? "+" : "-"}Rp {Number(t.amount).toLocaleString("id-ID")}</p><button onClick={() => startEditTx(t)} className="text-neutral-400 hover:text-neutral-900"><Pencil size={14} /></button><button onClick={() => deleteTx(t.id)} className="text-neutral-300 hover:text-rose-500"><Trash2 size={14} /></button></div>
               </div>
             ))}

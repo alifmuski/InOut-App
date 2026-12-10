@@ -2,8 +2,8 @@
 import { useState, useEffect } from "react";
 import { createClient, User } from "@supabase/supabase-js";
 import {
-  Send, Plus, ArrowUpRight, ArrowDownLeft, Receipt, Home as HomeIcon,
-  BarChart3, Wallet, CreditCard, ChevronLeft, Trash2, LogOut, Sparkles, Target, Plane, GraduationCap
+  Send, Trash2, Plus, LogOut, Search, Sun, Moon, Target,
+  LayoutGrid, Receipt, PieChart, BarChart3, ArrowDownLeft, ArrowUpRight, Wallet
 } from "lucide-react";
 
 const supabase = createClient(
@@ -11,10 +11,11 @@ const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
 );
 
-type ScreenType = "home" | "goal_detail" | "analytics" | "history" | "accounts";
+type ScreenType = "dashboard" | "history" | "budget_goals" | "analytics";
 interface Transaction { id: string; type: "income" | "expense"; amount: number; category: string; account?: string; note: string; created_at: string; }
 interface Account { id: string; name: string; type?: string; initial_balance: number; }
-interface Goal { id: string; title: string; subtitle: string; saved_amount: number; target_amount: number; months_left: string; color: string; }
+interface Budget { id: string; category: string; limit_amount: number; }
+interface Goal { id: string; title: string; target_amount: number; saved_amount: number; }
 
 export default function Home() {
   const [user, setUser] = useState<User | null>(null);
@@ -24,27 +25,31 @@ export default function Home() {
   const [password, setPassword] = useState("");
   const [authError, setAuthError] = useState("");
 
-  const [screen, setScreen] = useState<ScreenType>("home");
+  const [screen, setScreen] = useState<ScreenType>("dashboard");
+  const [darkMode, setDarkMode] = useState(false);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
+  const [budgets, setBudgets] = useState<Budget[]>([]);
   const [goals, setGoals] = useState<Goal[]>([]);
-  const [activeGoal, setActiveGoal] = useState<Goal | null>(null);
-  const [selectedAccIdx, setSelectedAccIdx] = useState(0);
+  const [selectedAccIdx, setSelectedAccIdx] = useState<number>(-1);
 
   const [input, setInput] = useState("");
+  const [search, setSearch] = useState("");
+  const [filterType, setFilterType] = useState("all");
   const [loading, setLoading] = useState(false);
-  const [depositAmt, setDepositAmt] = useState("");
-  const addGoalDeposit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!activeGoal || !depositAmt) return;
-    await supabase.from("goals").update({ saved_amount: Number(activeGoal.saved_amount) + Number(depositAmt) }).eq("id", activeGoal.id);
-    setDepositAmt("");
-    await loadAll();
-  };
-  const [modalMode, setModalMode] = useState<"" | "topup" | "send" | "withdraw" | "new_goal" | "goal_topup" | "new_acc">("");
-  const [mTitle, setMTitle] = useState("");
-  const [mAmount, setMAmount] = useState("");
-  const [mSub, setMSub] = useState("");
+
+  const [showAddAcc, setShowAddAcc] = useState(false);
+  const [accName, setAccName] = useState("");
+  const [accType, setAccType] = useState("Bank");
+  const [accInit, setAccInit] = useState("");
+
+  const [showAddGoal, setShowAddGoal] = useState(false);
+  const [gTitle, setGTitle] = useState("");
+  const [gTarget, setGTarget] = useState("");
+  const [depositMap, setDepositMap] = useState<Record<string, string>>({});
+
+  const [bCat, setBCat] = useState("");
+  const [bLimit, setBLimit] = useState("");
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -58,25 +63,27 @@ export default function Home() {
     return () => subscription.unsubscribe();
   }, []);
 
+  const [tab, setTab] = useState<"dashboard" | "history" | "goals" | "analytics">("dashboard");
+  const [depositAmt, setDepositAmt] = useState("");
+
   const handleAuth = async (e: React.FormEvent) => {
-    e.preventDefault(); setAuthError("");
+    e.preventDefault();
+    setAuthError("");
     const { error } = isSignUp ? await supabase.auth.signUp({ email, password }) : await supabase.auth.signInWithPassword({ email, password });
     if (error) setAuthError(error.message);
   };
 
   const loadAll = async () => {
-    const [txRes, accRes, goalRes] = await Promise.all([
+    const [txRes, accRes, budRes, goalRes] = await Promise.all([
       supabase.from("transactions").select("*").order("created_at", { ascending: false }),
       supabase.from("accounts").select("*"),
+      supabase.from("budgets").select("*"),
       supabase.from("goals").select("*"),
     ]);
     if (txRes.data) setTransactions(txRes.data as Transaction[]);
     if (accRes.data) setAccounts(accRes.data as Account[]);
-    if (goalRes.data) {
-      const gList = goalRes.data as Goal[];
-      setGoals(gList);
-      if (activeGoal) setActiveGoal(gList.find((g) => g.id === activeGoal.id) || null);
-    }
+    if (budRes.data) setBudgets(budRes.data as Budget[]);
+    if (goalRes.data) setGoals(goalRes.data as Goal[]);
   };
 
   const handleSend = async (e: React.FormEvent) => {
@@ -92,46 +99,38 @@ export default function Home() {
     if (res.ok) { setInput(""); await loadAll(); }
     setLoading(false);
   };
-
-  const handleModalSubmit = async (e: React.FormEvent) => {
+  const addAccount = async (e: React.FormEvent) => {
     e.preventDefault();
-    const amt = Number(mAmount) || 0;
-    const accName = accounts[selectedAccIdx]?.name || "Cash";
-    if (modalMode === "topup" && amt > 0) {
-      await supabase.from("transactions").insert({ type: "income", amount: amt, category: "Top Up", account: accName, note: mTitle || "Balance Top Up" });
-    } else if ((modalMode === "send" || modalMode === "withdraw") && amt > 0) {
-      await supabase.from("transactions").insert({ type: "expense", amount: amt, category: modalMode === "send" ? "Transfer" : "Withdraw", account: accName, note: mTitle || (modalMode === "send" ? "Send Money" : "Cash Withdraw") });
-    } else if (modalMode === "new_goal" && mTitle && amt > 0) {
-      const colors = ["emerald", "amber", "blue"];
-      await supabase.from("goals").insert({ title: mTitle, subtitle: mSub || "Let us achieve this goal!", target_amount: amt, saved_amount: 0, months_left: "12 months to go", color: colors[goals.length % 3] });
-    } else if (modalMode === "goal_topup" && activeGoal && amt > 0) {
-      await supabase.from("goals").update({ saved_amount: Number(activeGoal.saved_amount) + amt }).eq("id", activeGoal.id);
-      await supabase.from("transactions").insert({ type: "expense", amount: amt, category: "Goal Saving", account: accName, note: `Goal top up: ${activeGoal.title}` });
-    } else if (modalMode === "new_acc" && mTitle) {
-      await supabase.from("accounts").insert({ name: mTitle, type: mSub || "Bank", initial_balance: amt });
-    }
-    setModalMode(""); setMTitle(""); setMAmount(""); setMSub("");
-    await loadAll();
+    if (!accName) return;
+    await supabase.from("accounts").insert({ name: accName, type: accType, initial_balance: Number(accInit) || 0 });
+    setAccName(""); setAccInit(""); setShowAddAcc(false); await loadAll();
+  };
+  const deleteTx = async (id: string) => { await supabase.from("transactions").delete().eq("id", id); await loadAll(); };
+  const addGoal = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!gTitle || !gTarget) return;
+    await supabase.from("goals").insert({ title: gTitle, target_amount: Number(gTarget), saved_amount: 0 });
+    setGTitle(""); setGTarget(""); setShowAddGoal(false); await loadAll();
+  };
+  const deleteGoal = async (id: string) => { await supabase.from("goals").delete().eq("id", id); await loadAll(); };
+  const addBudget = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!bCat || !bLimit) return;
+    await supabase.from("budgets").insert({ category: bCat, limit_amount: Number(bLimit) });
+    setBCat(""); setBLimit(""); await loadAll();
   };
 
-  const deleteTx = async (id: string) => { await supabase.from("transactions").delete().eq("id", id); await loadAll(); };
-  const deleteGoal = async (id: string) => { await supabase.from("goals").delete().eq("id", id); setScreen("home"); await loadAll(); };
-
-  if (authChecking) return <div className="min-h-screen flex items-center justify-center bg-[#F6F7F9] font-bold">Loading...</div>;
-
+  if (authChecking) return <div className="min-h-screen flex items-center justify-center bg-[#F6F7F9] font-bold">Loading InOut...</div>;
   if (!user) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#F6F7F9] p-5 text-[#1D1E20]">
         <form onSubmit={handleAuth} className="w-full max-w-sm bg-white p-7 rounded-[32px] shadow-xl space-y-4">
-          <div className="flex items-center gap-3">
-            <img src="/icon-512.png" alt="InOut" className="w-11 h-11 rounded-2xl" />
-            <div><h1 className="text-xl font-extrabold">InOut</h1><p className="text-xs text-neutral-400">Smart Goals & AI Finance</p></div>
-          </div>
-          {authError && <p className="text-xs bg-rose-50 text-rose-600 p-2.5 rounded-xl">{authError}</p>}
-          <input type="email" required placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full px-4 py-3 rounded-2xl bg-[#F6F7F9] text-sm focus:outline-none" />
-          <input type="password" required placeholder="Password (min 6 chars)" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full px-4 py-3 rounded-2xl bg-[#F6F7F9] text-sm focus:outline-none" />
-          <button type="submit" className="w-full bg-[#1D1E20] text-white font-bold py-3.5 rounded-full text-sm">{isSignUp ? "Create Account" : "Sign In"}</button>
-          <p className="text-center text-xs text-neutral-400">{isSignUp ? "Have an account?" : "New here?"} <button type="button" onClick={() => setIsSignUp(!isSignUp)} className="text-[#1D1E20] font-bold underline">{isSignUp ? "Sign In" : "Sign Up"}</button></p>
+          <div className="text-center space-y-1"><img src="/icon-512.png" alt="InOut" className="w-12 h-12 rounded-2xl mx-auto" /><h1 className="text-xl font-extrabold">InOut Finance</h1></div>
+          {authError && <p className="text-xs bg-rose-50 text-rose-600 p-2.5 rounded-xl text-center">{authError}</p>}
+          <input type="email" required placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full px-4 py-3 rounded-2xl bg-[#F6F7F9] text-sm" />
+          <input type="password" required placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full px-4 py-3 rounded-2xl bg-[#F6F7F9] text-sm" />
+          <button type="submit" className="w-full bg-[#1D1E20] text-white font-bold py-3 rounded-2xl text-sm">{isSignUp ? "Create Account" : "Sign In"}</button>
+          <p className="text-center text-xs text-neutral-400"><button type="button" onClick={() => setIsSignUp(!isSignUp)} className="font-bold text-[#1D1E20] underline">{isSignUp ? "Sign In" : "Sign Up Free"}</button></p>
         </form>
       </div>
     );
@@ -142,159 +141,235 @@ export default function Home() {
     const exp = transactions.filter((t) => t.account?.toLowerCase() === acc.name.toLowerCase() && t.type === "expense").reduce((a, b) => a + Number(b.amount), 0);
     return { ...acc, currentBalance: Number(acc.initial_balance) + inc - exp };
   });
-  const activeAcc = accountBalances[selectedAccIdx] || null;
   const totalInit = accounts.reduce((a, b) => a + Number(b.initial_balance), 0);
   const totalIncome = transactions.filter((t) => t.type === "income").reduce((a, b) => a + Number(b.amount), 0);
   const totalExpense = transactions.filter((t) => t.type === "expense").reduce((a, b) => a + Number(b.amount), 0);
-  const shownBalance = activeAcc ? activeAcc.currentBalance : totalInit + totalIncome - totalExpense;
+  const netBalance = totalInit + totalIncome - totalExpense;
+  const activeAcc = selectedAccIdx >= 0 ? accountBalances[selectedAccIdx] : null;
+  const displayedBalance = activeAcc ? activeAcc.currentBalance : netBalance;
+  const categoryMap: Record<string, number> = {};
+  transactions.filter((t) => t.type === "expense").forEach((t) => { categoryMap[t.category] = (categoryMap[t.category] || 0) + Number(t.amount); });
+  const categoryBreakdown = Object.entries(categoryMap).sort((a, b) => b[1] - a[1]);
+  const now = new Date();
+  const thisMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  const lastMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const lastMonthKey = `${lastMonthDate.getFullYear()}-${String(lastMonthDate.getMonth() + 1).padStart(2, "0")}`;
+  const thisMonthExp = transactions.filter((t) => t.type === "expense" && t.created_at?.startsWith(thisMonthKey)).reduce((a, b) => a + Number(b.amount), 0);
+  const lastMonthExp = transactions.filter((t) => t.type === "expense" && t.created_at?.startsWith(lastMonthKey)).reduce((a, b) => a + Number(b.amount), 0);
+  const thisMonthInc = transactions.filter((t) => t.type === "income" && t.created_at?.startsWith(thisMonthKey)).reduce((a, b) => a + Number(b.amount), 0);
+  const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const dailyPattern = dayNames.map((day, idx) => ({ day, sum: transactions.filter((t) => t.type === "expense" && new Date(t.created_at).getDay() === idx).reduce((a, b) => a + Number(b.amount), 0) }));
+  const maxPattern = Math.max(...dailyPattern.map((d) => d.sum), 1);
+  const filteredTx = transactions.filter((t) => (t.note?.toLowerCase().includes(search.toLowerCase()) || t.category?.toLowerCase().includes(search.toLowerCase())) && (filterType === "all" || t.type === filterType));
+  const bgMain = darkMode ? "bg-[#121316] text-neutral-100" : "bg-[#F6F7F9] text-[#1D1E20]";
+  const cardBg = darkMode ? "bg-[#1C1E22] border-neutral-800" : "bg-white border-transparent shadow-xs";
   const userName = user.email?.split("@")[0] || "User";
-
-  const months6 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"];
-  const barHeights = [40, 65, 50, 85, 60, 75];
-
-  const getGoalStyle = (color: string, idx: number) => {
-    if (color === "amber" || idx % 3 === 1) return { bg: "bg-amber-100 text-amber-600", bar: "bg-amber-400", Icon: Plane };
-    if (color === "blue" || idx % 3 === 2) return { bg: "bg-sky-100 text-sky-600", bar: "bg-sky-500", Icon: GraduationCap };
-    return { bg: "bg-emerald-100 text-emerald-600", bar: "bg-emerald-500", Icon: Target };
-  };
-
   return (
-    <div className="min-h-screen w-full bg-[#F6F7F9] text-[#1D1E20] pb-36">
-      <div className="max-w-lg mx-auto px-5 pt-6">
-        {screen === "home" && (
-          <div className="space-y-6">
-            {/* Header Welcome, [Name] */}
-            <div className="flex justify-between items-center">
-              <h1 className="text-xl font-extrabold tracking-tight capitalize">Welcome, {userName}</h1>
-              <div className="flex items-center gap-2">
-                <button onClick={() => setModalMode("new_acc")} className="p-2 rounded-full bg-white shadow-xs text-neutral-600" title="Add Account"><Wallet size={17} /></button>
-                <button onClick={() => supabase.auth.signOut()} className="p-2 rounded-full bg-white shadow-xs text-neutral-600" title="Logout"><LogOut size={17} /></button>
+    <div className={`min-h-screen w-full pb-36 transition-colors ${bgMain}`}>
+      <div className="max-w-lg mx-auto px-5 pt-6 space-y-5">
+        <div className="flex justify-between items-center">
+          <div>
+            <p className="text-[11px] text-neutral-400 font-medium">InOut Finance</p>
+            <h1 className="text-xl font-extrabold tracking-tight capitalize">Hi, {userName}</h1>
+          </div>
+          <div className="flex items-center gap-2">
+            <button onClick={() => setDarkMode(!darkMode)} className={`p-2.5 rounded-full border ${cardBg}`}>{darkMode ? <Sun size={16} /> : <Moon size={16} />}</button>
+            <button onClick={() => supabase.auth.signOut()} className={`p-2.5 rounded-full border ${cardBg}`}><LogOut size={16} /></button>
+          </div>
+        </div>
+
+        {tab === "dashboard" && (
+          <div className="space-y-5">
+            <div className="bg-[#1D1E20] text-white p-6 rounded-[28px] shadow-xl space-y-4">
+              <div className="flex justify-between items-center text-xs text-neutral-400">
+                <span>{activeAcc ? `${activeAcc.name} Balance` : "Total Net Balance"}</span>
+                <button onClick={() => setShowAddAcc(!showAddAcc)} className="text-white font-bold flex items-center gap-1 bg-white/10 px-2.5 py-1 rounded-full"><Plus size={12} /> Account</button>
+              </div>
+              <h2 className="text-3xl font-extrabold tracking-tight">Rp {displayedBalance.toLocaleString("id-ID")}</h2>
+              <div className="flex justify-between text-xs pt-2 border-t border-white/10">
+                <span className="text-emerald-400 font-semibold">In: +Rp {totalIncome.toLocaleString("id-ID")}</span>
+                <span className="text-rose-400 font-semibold">Out: -Rp {totalExpense.toLocaleString("id-ID")}</span>
               </div>
             </div>
 
-            {/* Dark Balance Card + 4 Circular Action Buttons */}
-            <div className="bg-[#1D1E20] text-white p-6 rounded-[30px] shadow-2xl shadow-neutral-900/15 space-y-6">
-              <div className="flex flex-col items-center text-center space-y-1.5">
-                <button
-                  onClick={() => accountBalances.length > 0 && setSelectedAccIdx((selectedAccIdx + 1) % (accountBalances.length + 1))}
-                  className="flex items-center gap-2 bg-white/10 px-3 py-1 rounded-full text-[11px] font-semibold text-neutral-200"
-                >
-                  <span className="w-3.5 h-2.5 rounded-xs bg-emerald-400 inline-block" />
-                  <span>{activeAcc ? `${activeAcc.name} •••• 4291` : "All Accounts •••• 4291"}</span>
-                </button>
-                <p className="text-xs text-neutral-400 pt-1">My Balance</p>
-                <h2 className="text-3xl font-extrabold tracking-tight">Rp {shownBalance.toLocaleString("id-ID")}</h2>
-              </div>
-
-              <div className="grid grid-cols-4 gap-2 text-center">
-                {[
-                  { label: "Top up", icon: Plus, action: () => setModalMode("topup") },
-                  { label: "Send", icon: ArrowUpRight, action: () => setModalMode("send") },
-                  { label: "Withdraw", icon: ArrowDownLeft, action: () => setModalMode("withdraw") },
-                  { label: "History", icon: Receipt, action: () => setScreen("history") },
-                ].map((btn) => {
-                  const Icon = btn.icon;
-                  return (
-                    <button key={btn.label} onClick={btn.action} className="flex flex-col items-center gap-2 group">
-                      <div className="w-12 h-12 rounded-full bg-white text-[#1D1E20] flex items-center justify-center shadow-md group-hover:scale-105 transition">
-                        <Icon size={20} />
-                      </div>
-                      <span className="text-[11px] font-medium text-neutral-300">{btn.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Your Goals Section */}
-            <div className="space-y-3">
-              <div className="flex justify-between items-center">
-                <h3 className="font-extrabold text-base">Your goals</h3>
-                <button onClick={() => setModalMode("new_goal")} className="text-xs font-semibold text-neutral-400 hover:text-[#1D1E20]">+ Add goal &gt;</button>
-              </div>
-
-              {goals.length === 0 && (
-                <div onClick={() => setModalMode("new_goal")} className="bg-white p-5 rounded-[24px] text-center cursor-pointer border border-dashed border-neutral-300">
-                  <p className="text-xs font-bold">No saving goals yet</p>
-                  <p className="text-[11px] text-neutral-400 mt-1">Tap here to create House deposit, Tokyo trip, etc.</p>
+            {showAddAcc && (
+              <form onSubmit={addAccount} className={`p-4 rounded-3xl border space-y-2 ${cardBg}`}>
+                <div className="grid grid-cols-3 gap-2">
+                  <input type="text" required placeholder="BCA / GoPay" value={accName} onChange={(e) => setAccName(e.target.value)} className="px-3 py-2 rounded-xl bg-neutral-500/10 text-xs" />
+                  <select value={accType} onChange={(e) => setAccType(e.target.value)} className="px-3 py-2 rounded-xl bg-neutral-500/10 text-xs"><option value="Bank">Bank</option><option value="E-Wallet">E-Wallet</option><option value="Cash">Cash</option></select>
+                  <input type="number" placeholder="Initial Rp" value={accInit} onChange={(e) => setAccInit(e.target.value)} className="px-3 py-2 rounded-xl bg-neutral-500/10 text-xs" />
                 </div>
-              )}
+                <button type="submit" className="w-full bg-[#1D1E20] text-white py-2 rounded-xl text-xs font-bold">Save Account</button>
+              </form>
+            )}
 
-              {goals.map((g, idx) => {
-                const st = getGoalStyle(g.color, idx);
-                const pct = Math.min(Math.round((Number(g.saved_amount) / Math.max(Number(g.target_amount), 1)) * 100), 100);
-                const GoalIcon = st.Icon;
+            <div className="flex gap-2 overflow-x-auto pb-1">
+              <button onClick={() => setSelectedAccIdx(-1)} className={`px-3.5 py-2 rounded-2xl text-xs font-bold shrink-0 border ${selectedAccIdx === -1 ? "bg-[#1D1E20] text-white" : cardBg}`}>All Accounts</button>
+              {accountBalances.map((acc, idx) => (
+                <button key={acc.id} onClick={() => setSelectedAccIdx(idx)} className={`px-3.5 py-2 rounded-2xl text-xs font-bold shrink-0 border flex items-center gap-2 ${selectedAccIdx === idx ? "bg-[#1D1E20] text-white" : cardBg}`}>
+                  <span>{acc.name}: Rp {acc.currentBalance.toLocaleString("id-ID")}</span>
+                </button>
+              ))}
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div onClick={() => setTab("goals")} className={`p-4 rounded-3xl border cursor-pointer ${cardBg}`}>
+                <p className="text-[11px] text-neutral-400 font-semibold">Active Goals</p>
+                <p className="text-lg font-extrabold mt-1">{goals.length} Goals</p>
+              </div>
+              <div onClick={() => setTab("analytics")} className={`p-4 rounded-3xl border cursor-pointer ${cardBg}`}>
+                <p className="text-[11px] text-neutral-400 font-semibold">This Month Out</p>
+                <p className="text-sm font-extrabold mt-1 text-rose-500">Rp {thisMonthExp.toLocaleString("id-ID")}</p>
+              </div>
+            </div>
+
+            <div className="space-y-2.5">
+              <div className="flex justify-between items-center">
+                <h3 className="font-bold text-sm">Recent Activity</h3>
+                <button onClick={() => setTab("history")} className="text-xs text-neutral-400 font-semibold">See All</button>
+              </div>
+              {transactions.length === 0 && <p className="text-xs text-neutral-400">No transactions yet. Type below to record!</p>}
+              {transactions.slice(0, 4).map((t) => (
+                <div key={t.id} className={`p-3.5 rounded-2xl border flex justify-between items-center ${cardBg}`}>
+                  <div><p className="font-bold text-sm">{t.note}</p><p className="text-[11px] text-neutral-400">{t.category} • {t.account || "Cash"}</p></div>
+                  <p className={`font-extrabold text-sm ${t.type === "income" ? "text-emerald-500" : ""}`}>{t.type === "income" ? "+" : "-"}Rp {Number(t.amount).toLocaleString("id-ID")}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {tab === "history" && (
+          <div className="space-y-3">
+            <h2 className="font-extrabold text-base">Transaction History</h2>
+            <div className="flex gap-2">
+              <div className={`flex-1 flex items-center gap-2 px-3.5 py-2.5 rounded-full border ${cardBg}`}>
+                <Search size={14} className="text-neutral-400" />
+                <input type="text" placeholder="Search..." value={search} onChange={(e) => setSearch(e.target.value)} className="bg-transparent text-xs w-full focus:outline-none" />
+              </div>
+              <select value={filterType} onChange={(e) => setFilterType(e.target.value)} className={`px-3.5 py-2.5 rounded-full border text-xs font-bold ${cardBg}`}>
+                <option value="all">All</option><option value="income">Income</option><option value="expense">Expense</option>
+              </select>
+            </div>
+            {filteredTx.length === 0 && <p className="text-xs text-neutral-400 text-center py-6">No matching transactions.</p>}
+            {filteredTx.map((t) => (
+              <div key={t.id} className={`p-3.5 rounded-2xl border flex justify-between items-center ${cardBg}`}>
+                <div><p className="font-bold text-sm">{t.note}</p><p className="text-[11px] text-neutral-400">{t.category} • {t.account || "Cash"} • {new Date(t.created_at).toLocaleDateString("en-GB")}</p></div>
+                <div className="flex items-center gap-2.5">
+                  <p className={`font-extrabold text-sm ${t.type === "income" ? "text-emerald-500" : ""}`}>{t.type === "income" ? "+" : "-"}Rp {Number(t.amount).toLocaleString("id-ID")}</p>
+                  <button onClick={() => deleteTx(t.id)} className="text-neutral-300 hover:text-rose-500"><Trash2 size={14} /></button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        {tab === "goals" && (
+          <div className="space-y-5">
+            <div className="flex justify-between items-center">
+              <h2 className="font-extrabold text-base">Budgets & Goals</h2>
+              <button onClick={() => setShowAddGoal(!showAddGoal)} className="bg-[#1D1E20] text-white px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1"><Plus size={14} /> Add Goal</button>
+            </div>
+
+            {showAddGoal && (
+              <form onSubmit={addGoal} className={`p-4 rounded-3xl border space-y-2.5 ${cardBg}`}>
+                <input type="text" required placeholder="Goal Title (e.g. New Laptop, Trip)" value={gTitle} onChange={(e) => setGTitle(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs" />
+                <input type="number" required placeholder="Target Amount Rp" value={gTarget} onChange={(e) => setGTarget(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs" />
+                <button type="submit" className="w-full bg-[#1D1E20] text-white py-2.5 rounded-xl text-xs font-bold">Create Goal</button>
+              </form>
+            )}
+
+            <div className="space-y-3">
+              {goals.map((g) => {
+                const pct = Math.min(Math.round((Number(g.saved_amount) / Number(g.target_amount)) * 100), 100);
                 return (
-                  <div
-                    key={g.id}
-                    onClick={() => { setActiveGoal(g); setScreen("goal_detail"); }}
-                    className="bg-white p-4 rounded-[24px] shadow-[0_6px_24px_rgba(0,0,0,0.03)] space-y-3 cursor-pointer hover:scale-[1.01] transition"
-                  >
+                  <div key={g.id} className={`p-4 rounded-3xl border space-y-2.5 ${cardBg}`}>
                     <div className="flex justify-between items-center">
-                      <div className="flex items-center gap-2.5">
-                        <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${st.bg}`}><GoalIcon size={16} /></div>
-                        <span className="font-bold text-sm">{g.title}</span>
-                      </div>
-                      <span className="text-neutral-300 text-xs">&gt;</span>
+                      <div><p className="font-bold text-sm">{g.title}</p><p className="text-[11px] text-neutral-400">Rp {Number(g.saved_amount).toLocaleString("id-ID")} / Rp {Number(g.target_amount).toLocaleString("id-ID")}</p></div>
+                      <button onClick={() => deleteGoal(g.id)} className="text-neutral-300 hover:text-rose-500"><Trash2 size={14} /></button>
                     </div>
-                    <div className="flex justify-between text-xs font-extrabold">
-                      <span>Rp {Number(g.saved_amount).toLocaleString("id-ID")}</span>
-                      <span className="text-neutral-400 font-semibold">Rp {Number(g.target_amount).toLocaleString("id-ID")}</span>
-                    </div>
-                    <div className="w-full h-2 bg-[#F6F7F9] rounded-full overflow-hidden">
-                      <div className={`h-full rounded-full ${st.bar}`} style={{ width: `${pct}%` }} />
-                    </div>
-                    <div className="flex justify-between text-[11px] text-neutral-400 font-medium">
-                      <span>{g.months_left}</span>
-                      <span className="font-bold text-[#1D1E20]">{pct}%</span>
+                    <div className="w-full h-2 bg-neutral-500/10 rounded-full overflow-hidden"><div className="h-full bg-[#1D1E20] dark:bg-white rounded-full" style={{ width: `${pct}%` }} /></div>
+                    <div className="flex gap-2 pt-1">
+                      <input type="number" placeholder="Add savings Rp..." value={depositAmt} onChange={(e) => setDepositAmt(e.target.value)} className="flex-1 px-3 py-1.5 rounded-xl bg-neutral-500/10 text-xs" />
+                      <button type="button" onClick={async () => { if (!depositAmt) return; await supabase.from("goals").update({ saved_amount: Number(g.saved_amount) + Number(depositAmt) }).eq("id", g.id); setDepositAmt(""); await loadAll(); }} className="bg-[#1D1E20] text-white px-3 py-1.5 rounded-xl text-xs font-bold">+ Save</button>
                     </div>
                   </div>
                 );
               })}
             </div>
+
+            <form onSubmit={addBudget} className={`p-4 rounded-3xl border space-y-2.5 ${cardBg}`}>
+              <h3 className="font-bold text-xs">Monthly Category Budget</h3>
+              <div className="grid grid-cols-3 gap-2">
+                <input type="text" placeholder="Category" value={bCat} onChange={(e) => setBCat(e.target.value)} className="px-3 py-2 rounded-xl bg-neutral-500/10 text-xs" />
+                <input type="number" placeholder="Limit Rp" value={bLimit} onChange={(e) => setBLimit(e.target.value)} className="px-3 py-2 rounded-xl bg-neutral-500/10 text-xs" />
+                <button type="submit" className="bg-[#1D1E20] text-white rounded-xl py-2 text-xs font-bold">Set</button>
+              </div>
+            </form>
+            {budgets.map((b) => {
+              const used = transactions.filter((t) => t.type === "expense" && t.category?.toLowerCase() === b.category.toLowerCase()).reduce((a, c) => a + Number(c.amount), 0);
+              const pct = Math.min((used / Number(b.limit_amount)) * 100, 100);
+              return (
+                <div key={b.id} className={`p-4 rounded-2xl border ${cardBg}`}>
+                  <div className="flex justify-between text-xs font-bold mb-1.5"><span>{b.category}</span><span>Rp {used.toLocaleString("id-ID")} / Rp {Number(b.limit_amount).toLocaleString("id-ID")}</span></div>
+                  <div className="w-full h-2 bg-neutral-500/10 rounded-full overflow-hidden"><div className={`h-full rounded-full ${pct > 85 ? "bg-rose-500" : "bg-[#1D1E20] dark:bg-white"}`} style={{ width: `${pct}%` }} /></div>
+                </div>
+              );
+            })}
           </div>
         )}
 
-        {screen === "goal_detail" && activeGoal && (
-          <div className="space-y-5">
-            <div className="flex justify-between items-center">
-              <button onClick={() => setScreen("home")} className="p-2 rounded-full bg-white"><ChevronLeft size={18} /></button>
-              <span className="font-bold text-sm">Goals Detail</span>
-              <button onClick={() => deleteGoal(activeGoal.id)} className="p-2 rounded-full bg-white text-rose-500"><Trash2 size={16} /></button>
+        {tab === "analytics" && (
+          <div className="space-y-4">
+            <h2 className="font-extrabold text-base">Analytics</h2>
+            <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
+              <h3 className="font-bold text-xs text-neutral-400">Monthly Comparison</h3>
+              <div className="grid grid-cols-3 gap-2 text-center">
+                <div className="p-2.5 rounded-2xl bg-neutral-500/5"><p className="text-[10px] text-neutral-400">Last Month</p><p className="font-bold text-xs mt-1">Rp {lastMonthExp.toLocaleString("id-ID")}</p></div>
+                <div className="p-2.5 rounded-2xl bg-rose-500/10 text-rose-500"><p className="text-[10px]">This Month Out</p><p className="font-bold text-xs mt-1">Rp {thisMonthExp.toLocaleString("id-ID")}</p></div>
+                <div className="p-2.5 rounded-2xl bg-emerald-500/10 text-emerald-500"><p className="text-[10px]">This Month In</p><p className="font-bold text-xs mt-1">Rp {thisMonthInc.toLocaleString("id-ID")}</p></div>
+              </div>
             </div>
 
-            <div className="bg-white p-5 rounded-[28px] space-y-4 shadow-xs">
-              <div className="flex justify-between items-start">
-                <div className="w-10 h-10 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center"><Target size={20} /></div>
-                <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-600">Active Goal</span>
+            <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
+              <h3 className="font-bold text-xs text-neutral-400">Category Breakdown</h3>
+              {categoryBreakdown.length === 0 && <p className="text-xs text-neutral-400">No expense data yet.</p>}
+              {categoryBreakdown.map(([cat, amt]) => {
+                const pct = totalExpense > 0 ? Math.round((amt / totalExpense) * 100) : 0;
+                return (
+                  <div key={cat} className="space-y-1">
+                    <div className="flex justify-between text-xs font-bold"><span>{cat} ({pct}%)</span><span>Rp {amt.toLocaleString("id-ID")}</span></div>
+                    <div className="w-full h-2 bg-neutral-500/10 rounded-full overflow-hidden"><div className="h-full bg-[#1D1E20] dark:bg-white rounded-full" style={{ width: `${pct}%` }} /></div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
+              <h3 className="font-bold text-xs text-neutral-400">Daily Spending Pattern</h3>
+              <div className="grid grid-cols-7 gap-2 items-end h-28 pt-2">
+                {dailyPattern.map((d) => (
+                  <div key={d.day} className="flex flex-col items-center gap-1.5 h-full justify-end">
+                    <div className="w-full max-w-[24px] bg-[#1D1E20] dark:bg-white rounded-t-lg" style={{ height: `${Math.max((d.sum / maxPattern) * 100, 8)}%` }} />
+                    <span className="text-[10px] font-bold text-neutral-400">{d.day}</span>
+                  </div>
+                ))}
               </div>
-              <div>
-                <h2 className="font-extrabold text-lg">{activeGoal.title}</h2>
-                <p className="text-xs text-neutral-400">Saved Rp {Number(activeGoal.saved_amount).toLocaleString("id-ID")} of Rp {Number(activeGoal.target_amount).toLocaleString("id-ID")}</p>
-              </div>
-              <div className="w-full h-2.5 bg-[#F6F7F9] rounded-full overflow-hidden">
-                <div className="h-full bg-[#1D1E20] rounded-full" style={{ width: `${Math.min((Number(activeGoal.saved_amount) / Number(activeGoal.target_amount)) * 100, 100)}%` }} />
-              </div>
-              <form onSubmit={addGoalDeposit} className="flex gap-2 pt-1">
-                <input type="number" required placeholder="Add deposit Rp..." value={depositAmt} onChange={(e) => setDepositAmt(e.target.value)} className="flex-1 px-4 py-2.5 rounded-2xl bg-[#F6F7F9] text-xs focus:outline-none" />
-                <button type="submit" className="bg-[#1D1E20] text-white px-4 py-2.5 rounded-2xl text-xs font-bold">+ Save</button>
-              </form>
             </div>
           </div>
         )}
-
       </div>
 
-      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-neutral-200/70 px-4 py-2.5 z-50">
-        <div className="max-w-md mx-auto space-y-2">
-          <form onSubmit={handleSend} className="flex items-center gap-2 bg-[#F6F7F9] p-1 rounded-full">
+      <div className="fixed bottom-3 left-4 right-4 z-50">
+        <div className="max-w-lg mx-auto space-y-2">
+          <form onSubmit={handleSend} className={`p-1.5 rounded-full border shadow-lg flex items-center gap-2 ${cardBg}`}>
             <input type="text" value={input} onChange={(e) => setInput(e.target.value)} placeholder={loading ? "Recording..." : "AI Chat: Coffee 25k via GoPay..."} disabled={loading} className="flex-1 bg-transparent px-3.5 py-1.5 text-xs focus:outline-none" />
             <button type="submit" disabled={loading} className="bg-[#1D1E20] text-white p-2 rounded-full"><Send size={14} /></button>
           </form>
-          <div className="flex justify-around items-center text-[11px] font-bold pt-0.5">
-            <button onClick={() => setScreen("home")} className={screen === "home" ? "text-[#1D1E20]" : "text-neutral-400"}>Home</button>
-            <button onClick={() => setScreen("analytics")} className={screen === "analytics" ? "text-[#1D1E20]" : "text-neutral-400"}>Analytics</button>
-            <button onClick={() => setScreen("history")} className={screen === "history" ? "text-[#1D1E20]" : "text-neutral-400"}>History</button>
+
+          <div className={`py-2.5 px-6 rounded-full border shadow-xl flex justify-between items-center ${cardBg}`}>
+            <button onClick={() => setTab("dashboard")} className={`p-2 rounded-full transition ${tab === "dashboard" ? "bg-[#1D1E20] text-white" : "text-neutral-400"}`}><LayoutGrid size={18} /></button>
+            <button onClick={() => setTab("history")} className={`p-2 rounded-full transition ${tab === "history" ? "bg-[#1D1E20] text-white" : "text-neutral-400"}`}><Receipt size={18} /></button>
+            <button onClick={() => setTab("goals")} className={`p-2 rounded-full transition ${tab === "goals" ? "bg-[#1D1E20] text-white" : "text-neutral-400"}`}><Target size={18} /></button>
+            <button onClick={() => setTab("analytics")} className={`p-2 rounded-full transition ${tab === "analytics" ? "bg-[#1D1E20] text-white" : "text-neutral-400"}`}><BarChart3 size={18} /></button>
           </div>
         </div>
       </div>

@@ -2,13 +2,13 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "InOut - AI Finance Tracker",
+    name: "InOut",
     short_name: "InOut",
-    description: "Smart chat-based income & expense tracker",
+    description: "Minimalist AI Finance Tracker",
     start_url: "/",
     display: "standalone",
-    background_color: "#0f172a",
-    theme_color: "#F6F7F9",
+    background_color: "#1D1E20",
+    theme_color: "#1D1E20",
     icons: [
       {
         src: "/icon-512.png",

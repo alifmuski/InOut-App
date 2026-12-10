@@ -304,7 +304,7 @@ export default function Home() {
             <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
               <h3 className="font-bold text-xs text-neutral-400">Daily Spending Pattern</h3>
               <div className="grid grid-cols-7 gap-2 items-end h-28 pt-2">
-                {dailyPattern.map((d) => (<div key={d.day} className="flex flex-col items-center gap-1.5 h-full justify-end"><div className="w-full max-w-[24px] bg-[#1D1E20] dark:bg-white rounded-t-lg" style={{ height: `${Math.max((d.sum / maxPattern) * 100, 8)}%` }} /><span className="text-[10px] font-bold text-neutral-400">{d.day}</span></div>))}
+                {dailyPattern.map((d) => (<div key={d.day} className="flex flex-col items-center gap-1.5 h-full justify-end"><div className="w-full max-w-[24px] bg-[#1D1E20] dark:bg-white rounded-t-lg" style={{ height: `${Math.max(Math.round((d.sum / maxPattern) * 84), 6)}px` }} /><span className="text-[10px] font-bold text-neutral-400">{d.day}</span></div>))}
               </div>
             </div>
           </div>

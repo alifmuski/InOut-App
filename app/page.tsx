@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import { createClient, User } from "@supabase/supabase-js";
-import { Utensils, Car, ShoppingBag, Zap, Gamepad2, HeartPulse, GraduationCap, Briefcase, Coins, Eye, EyeOff, Camera, Mic, Lock, Unlock, X, Pencil, ChevronLeft, Send, Trash2, Plus, LogOut, Search, Sun, Moon, Target, LayoutGrid, Receipt, BarChart3 } from "lucide-react";
+import { Settings, Utensils, Car, ShoppingBag, Zap, Gamepad2, HeartPulse, GraduationCap, Briefcase, Coins, Eye, EyeOff, Camera, Mic, Lock, Unlock, X, Pencil, ChevronLeft, Send, Trash2, Plus, LogOut, Search, Sun, Moon, Target, LayoutGrid, Receipt, BarChart3 } from "lucide-react";
 
 const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
 type TabType = "dashboard" | "history" | "goals" | "analytics";
@@ -48,6 +48,11 @@ export default function Home() {
   const [isLocked, setIsLocked] = useState(false);
   const [pinInput, setPinInput] = useState("");
   const [showAddTx, setShowAddTx] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
+  const [newUsername, setNewUsername] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [settingsMsg, setSettingsMsg] = useState("");
+  const [deleteConfirmText, setDeleteConfirmText] = useState("");
   const [hideBalance, setHideBalance] = useState(false);
   const [mType, setMType] = useState<"expense" | "income">("expense");
   const [mNote, setMNote] = useState("");
@@ -116,6 +121,31 @@ export default function Home() {
     meta.content = color;
     document.head.appendChild(meta);
   }, [darkMode]);
+
+  const handleUpdateProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSettingsMsg("");
+    const updates: { password?: string; data?: { username: string } } = {};
+    if (newUsername.trim()) updates.data = { username: newUsername.trim() };
+    if (newPassword.trim()) {
+      if (newPassword.length < 6) { setSettingsMsg("Password minimal 6 karakter."); return; }
+      updates.password = newPassword.trim();
+    }
+    if (!updates.data && !updates.password) return;
+    const { data, error } = await supabase.auth.updateUser(updates);
+    if (error) { setSettingsMsg(error.message); return; }
+    if (data.user) setUser(data.user);
+    setNewPassword("");
+    setSettingsMsg("Profil & keamanan berhasil diperbarui!");
+  };
+
+  const handleDeleteUserAccount = async () => {
+    if (deleteConfirmText !== "DELETE") { setSettingsMsg("Ketik DELETE untuk konfirmasi hapus akun."); return; }
+    const { error } = await supabase.rpc("delete_own_user_account");
+    if (error) { setSettingsMsg(error.message); return; }
+    localStorage.removeItem("inout_pin");
+    await supabase.auth.signOut();
+  };
 
   const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault(); setAuthError("");
@@ -384,7 +414,7 @@ export default function Home() {
   });
   const bgMain = darkMode ? "bg-[#121316] text-neutral-100" : "bg-[#F6F7F9] text-[#1D1E20]";
   const cardBg = darkMode ? "bg-[#1C1E22] border-neutral-800" : "bg-white border-transparent shadow-xs";
-  const userName = user.email?.split("@")[0] || "User";
+  const userName = (user.user_metadata?.username as string) || user.email?.split("@")[0] || "User";
 
   if (!authChecking && user && accounts.length === 0) {
     return (
@@ -427,6 +457,7 @@ export default function Home() {
           <div className="flex items-center gap-2">
             <button onClick={togglePinLock} className={`p-2.5 rounded-full border ${cardBg}`} title="App PIN Lock">{appPin ? <Lock size={16} className="text-emerald-500" /> : <Unlock size={16} />}</button>
             <button onClick={() => setDarkMode(!darkMode)} className={`p-2.5 rounded-full border ${cardBg}`}>{darkMode ? <Sun size={16} /> : <Moon size={16} />}</button>
+            <button onClick={() => { setNewUsername((user.user_metadata?.username as string) || user.email?.split("@")[0] || ""); setSettingsMsg(""); setDeleteConfirmText(""); setShowSettings(true); }} className={`p-2.5 rounded-full border ${cardBg}`} title="Settings"><Settings size={16} /></button>
             <button onClick={() => supabase.auth.signOut()} className={`p-2.5 rounded-full border ${cardBg}`}><LogOut size={16} /></button>
           </div>
         </div>
@@ -892,6 +923,48 @@ export default function Home() {
             </div>
             <button type="submit" className="w-full bg-[#1D1E20] text-white py-2.5 rounded-xl text-xs font-bold">Save Changes</button>
           </form>
+        </div>
+      )}
+
+      {showSettings && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center p-4">
+          <div className={`w-full max-w-md p-5 rounded-[32px] border shadow-2xl space-y-4 ${cardBg}`}>
+            <div className="flex justify-between items-center">
+              <div>
+                <h3 className="font-extrabold text-base">Settings</h3>
+                <p className="text-[11px] text-neutral-400">{user.email}</p>
+              </div>
+              <button type="button" onClick={() => setShowSettings(false)} className="p-1.5 rounded-full bg-neutral-500/10"><X size={16} /></button>
+            </div>
+
+            {settingsMsg && (
+              <p className="text-xs font-semibold px-3.5 py-2.5 rounded-2xl bg-emerald-500/10 text-emerald-600">
+                {settingsMsg}
+              </p>
+            )}
+
+            <form onSubmit={handleUpdateProfile} className="space-y-2.5 border-b border-neutral-500/10 pb-4">
+              <p className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider">Profile &amp; Security</p>
+              <div className="space-y-1">
+                <label className="text-[11px] font-bold text-neutral-400">Username</label>
+                <input type="text" placeholder="Your display name" value={newUsername} onChange={(e) => setNewUsername(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold focus:outline-none" />
+              </div>
+              <div className="space-y-1">
+                <label className="text-[11px] font-bold text-neutral-400">New Password (Optional)</label>
+                <input type="password" placeholder="Min 6 characters" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs focus:outline-none" />
+              </div>
+              <button type="submit" className="w-full bg-[#1D1E20] text-white py-2.5 rounded-2xl text-xs font-bold">Save Profile</button>
+            </form>
+
+            <div className="space-y-2.5 pt-1">
+              <p className="text-[11px] font-bold text-rose-500 uppercase tracking-wider">Danger Zone</p>
+              <p className="text-[11px] text-neutral-400">Deleting your account permanently removes all transactions, accounts, budgets, and goals.</p>
+              <div className="flex gap-2">
+                <input type="text" placeholder="Type DELETE" value={deleteConfirmText} onChange={(e) => setDeleteConfirmText(e.target.value)} className="flex-1 px-3.5 py-2 rounded-xl bg-rose-500/10 text-xs font-bold text-rose-500 focus:outline-none" />
+                <button type="button" onClick={handleDeleteUserAccount} className="bg-rose-500 text-white px-4 py-2 rounded-xl text-xs font-bold shrink-0">Delete Account</button>
+              </div>
+            </div>
+          </div>
         </div>
       )}
 

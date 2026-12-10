@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import { createClient, User } from "@supabase/supabase-js";
-import { Pencil, ChevronLeft, Send, Trash2, Plus, LogOut, Search, Sun, Moon, Target, LayoutGrid, Receipt, BarChart3 } from "lucide-react";
+import { Camera, Mic, Lock, Unlock, X, Pencil, ChevronLeft, Send, Trash2, Plus, LogOut, Search, Sun, Moon, Target, LayoutGrid, Receipt, BarChart3 } from "lucide-react";
 
 const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
 type TabType = "dashboard" | "history" | "goals" | "analytics";
@@ -29,6 +29,11 @@ export default function Home() {
   const [goals, setGoals] = useState<Goal[]>([]);
   const [selectedAccIdx, setSelectedAccIdx] = useState<number>(-1);
   const [selectedGoal, setSelectedGoal] = useState<Goal | null>(null);
+  const [aiReply, setAiReply] = useState<string>("");
+  const [listening, setListening] = useState(false);
+  const [appPin, setAppPin] = useState<string>("");
+  const [isLocked, setIsLocked] = useState(false);
+  const [pinInput, setPinInput] = useState("");
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
   const [editNote, setEditNote] = useState("");
   const [editAmount, setEditAmount] = useState("");
@@ -52,6 +57,8 @@ export default function Home() {
   const [bLimit, setBLimit] = useState("");
 
   useEffect(() => {
+    const savedPin = localStorage.getItem("inout_pin") || "";
+    if (savedPin) { setAppPin(savedPin); setIsLocked(true); }
     supabase.auth.getSession().then(({ data: { session } }) => { setUser(session?.user ?? null); setAuthChecking(false); if (session?.user) void loadAll(); });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, session) => { setUser(session?.user ?? null); if (session?.user) void loadAll(); });
     return () => subscription.unsubscribe();
@@ -76,12 +83,67 @@ export default function Home() {
     if (goalRes.data) setGoals(goalRes.data as Goal[]);
   };
 
-  const handleSend = async (e: React.FormEvent) => {
-    e.preventDefault(); if (!input.trim() || loading) return; setLoading(true);
+  const handleSend = async (e?: React.FormEvent, customMsg?: string, imgBase64?: string, mime?: string) => {
+    if (e) e.preventDefault();
+    const textToSend = customMsg !== undefined ? customMsg : input;
+    if ((!textToSend.trim() && !imgBase64) || loading) return;
+    setLoading(true);
     const { data: { session } } = await supabase.auth.getSession();
-    const res = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${session?.access_token}` }, body: JSON.stringify({ message: input }) });
-    if (res.ok) { setInput(""); await loadAll(); }
+    const res = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${session?.access_token}` },
+      body: JSON.stringify({ message: textToSend, imageBase64: imgBase64, mimeType: mime }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.reply) setAiReply(data.reply);
+      if (!imgBase64) setInput("");
+      await loadAll();
+    }
     setLoading(false);
+  };
+
+  const handleReceiptUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const base64 = (reader.result as string).split(",")[1];
+      void handleSend(undefined, "Scan struk belanja ini", base64, file.type);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const startVoiceInput = () => {
+    const SR = (window as unknown as Record<string, unknown>).SpeechRecognition || (window as unknown as Record<string, unknown>).webkitSpeechRecognition;
+    if (!SR) { setAiReply("Browser tidak mendukung input suara."); return; }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const rec = new (SR as any)();
+    rec.lang = "id-ID";
+    setListening(true);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    rec.onresult = (ev: any) => {
+      const transcript = ev.results[0][0].transcript;
+      setInput(transcript);
+      void handleSend(undefined, transcript);
+    };
+    rec.onend = () => setListening(false);
+    rec.start();
+  };
+
+  const togglePinLock = () => {
+    if (appPin) {
+      localStorage.removeItem("inout_pin");
+      setAppPin("");
+      setAiReply("Kunci PIN dinonaktifkan.");
+    } else {
+      const newPin = window.prompt("Buat 4 digit PIN keamanan aplikasi:");
+      if (newPin && /^\d{4}$/.test(newPin)) {
+        localStorage.setItem("inout_pin", newPin);
+        setAppPin(newPin);
+        setAiReply("Kunci PIN 4-digit aktif!");
+      }
+    }
   };
 
   const addAccount = async (e: React.FormEvent) => {
@@ -136,6 +198,18 @@ export default function Home() {
     );
   }
 
+  if (isLocked && appPin) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#1D1E20] text-white p-6">
+        <div className="w-full max-w-xs text-center space-y-5">
+          <div className="w-14 h-14 rounded-full bg-white/10 flex items-center justify-center mx-auto"><Lock size={24} /></div>
+          <div><h1 className="text-xl font-extrabold">InOut Locked</h1><p className="text-xs text-neutral-400 mt-1">Masukkan 4-digit PIN untuk membuka</p></div>
+          <input type="password" inputMode="numeric" maxLength={4} value={pinInput} onChange={(e) => { const v = e.target.value; setPinInput(v); if (v === appPin) { setIsLocked(false); setPinInput(""); } }} placeholder="••••" className="w-full text-center tracking-[0.6em] text-2xl font-extrabold py-3.5 rounded-2xl bg-white/10 focus:outline-none" />
+        </div>
+      </div>
+    );
+  }
+
   const accountBalances = accounts.map((acc) => {
     const inc = transactions.filter((t) => t.account?.toLowerCase() === acc.name.toLowerCase() && t.type === "income").reduce((a, b) => a + Number(b.amount), 0);
     const exp = transactions.filter((t) => t.account?.toLowerCase() === acc.name.toLowerCase() && t.type === "expense").reduce((a, b) => a + Number(b.amount), 0);
@@ -171,6 +245,7 @@ export default function Home() {
         <div className="flex justify-between items-center">
           <div><p className="text-[11px] text-neutral-400 font-bold">InOut</p><h1 className="text-xl font-extrabold tracking-tight capitalize">Hi, {userName}</h1></div>
           <div className="flex items-center gap-2">
+            <button onClick={togglePinLock} className={`p-2.5 rounded-full border ${cardBg}`} title="App PIN Lock">{appPin ? <Lock size={16} className="text-emerald-500" /> : <Unlock size={16} />}</button>
             <button onClick={() => setDarkMode(!darkMode)} className={`p-2.5 rounded-full border ${cardBg}`}>{darkMode ? <Sun size={16} /> : <Moon size={16} />}</button>
             <button onClick={() => supabase.auth.signOut()} className={`p-2.5 rounded-full border ${cardBg}`}><LogOut size={16} /></button>
           </div>
@@ -475,9 +550,22 @@ export default function Home() {
 
       <div className="fixed bottom-3 left-4 right-4 z-50">
         <div className="max-w-lg mx-auto space-y-2">
-          <form onSubmit={handleSend} className={`p-1.5 rounded-full border shadow-lg flex items-center gap-2 ${cardBg}`}>
-            <input type="text" value={input} onChange={(e) => setInput(e.target.value)} placeholder={loading ? "Recording..." : "AI Chat: Coffee 25k via GoPay..."} disabled={loading} className="flex-1 bg-transparent px-3.5 py-1.5 text-xs focus:outline-none" />
-            <button type="submit" disabled={loading} className="bg-[#1D1E20] text-white p-2 rounded-full"><Send size={14} /></button>
+          {aiReply && (
+            <div className={`px-4 py-2.5 rounded-2xl border shadow-lg text-xs flex justify-between items-start gap-2 ${cardBg}`}>
+              <p className="leading-relaxed">{aiReply}</p>
+              <button type="button" onClick={() => setAiReply("")} className="text-neutral-400 shrink-0"><X size={14} /></button>
+            </div>
+          )}
+          <form onSubmit={(e) => handleSend(e)} className={`p-1.5 rounded-full border shadow-lg flex items-center gap-1.5 ${cardBg}`}>
+            <label className="p-2 rounded-full text-neutral-500 hover:bg-neutral-500/10 cursor-pointer shrink-0" title="Scan Receipt">
+              <Camera size={16} />
+              <input type="file" accept="image/*" capture="environment" onChange={handleReceiptUpload} className="hidden" />
+            </label>
+            <button type="button" onClick={startVoiceInput} className={`p-2 rounded-full shrink-0 ${listening ? "bg-rose-500 text-white animate-pulse" : "text-neutral-500 hover:bg-neutral-500/10"}`} title="Voice Input">
+              <Mic size={16} />
+            </button>
+            <input type="text" value={input} onChange={(e) => setInput(e.target.value)} placeholder={loading ? "AI thinking..." : listening ? "Listening..." : "Chat / Tanya sisa budget..."} disabled={loading} className="flex-1 bg-transparent px-2 py-1.5 text-xs focus:outline-none min-w-0" />
+            <button type="submit" disabled={loading} className="bg-[#1D1E20] text-white p-2 rounded-full shrink-0"><Send size={14} /></button>
           </form>
           <div className={`py-2.5 px-6 rounded-full border shadow-xl flex justify-between items-center ${cardBg}`}>
             <button onClick={() => setTab("dashboard")} className={`p-2 rounded-full transition ${tab === "dashboard" ? "bg-[#1D1E20] text-white" : "text-neutral-400"}`}><LayoutGrid size={18} /></button>

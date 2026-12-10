@@ -68,7 +68,12 @@ export default function Home() {
     const color = darkMode ? "#121316" : "#F6F7F9";
     document.documentElement.style.backgroundColor = color;
     document.body.style.backgroundColor = color;
-    document.querySelectorAll("meta[name=theme-color]").forEach((m) => m.setAttribute("content", color));
+    document.documentElement.style.colorScheme = darkMode ? "dark" : "light";
+    document.querySelectorAll("meta[name=theme-color]").forEach((m) => m.remove());
+    const meta = document.createElement("meta");
+    meta.name = "theme-color";
+    meta.content = color;
+    document.head.appendChild(meta);
   }, [darkMode]);
 
   const handleAuth = async (e: React.FormEvent) => {

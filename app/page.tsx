@@ -159,7 +159,7 @@ export default function Home() {
       <div className="min-h-screen w-full flex items-center justify-center bg-slate-950 p-4 text-slate-100">
         <form onSubmit={handleAuth} className="w-full max-w-sm bg-slate-900 border border-slate-800 p-6 rounded-3xl shadow-xl space-y-4">
           <div className="flex items-center gap-3">
-            <img src="/icon.svg" alt="InOut" className="w-11 h-11 rounded-2xl" />
+            <img src="/icon-512.png" alt="InOut" className="w-11 h-11 rounded-2xl" />
             <div>
               <h1 className="text-xl font-bold tracking-tight">InOut Finance</h1>
               <p className="text-xs text-slate-400">Track money effortlessly via AI chat</p>
@@ -241,7 +241,7 @@ export default function Home() {
         <div className="max-w-5xl mx-auto">
           <div className="flex justify-between items-center mb-4">
             <div className="flex items-center gap-2.5">
-              <img src="/icon.svg" alt="InOut" className="w-8 h-8 rounded-xl shadow" />
+              <img src="/icon-512.png" alt="InOut" className="w-8 h-8 rounded-xl shadow" />
               <span className="font-bold tracking-tight text-base">InOut</span>
             </div>
             <div className="flex items-center gap-2">

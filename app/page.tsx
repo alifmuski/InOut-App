@@ -69,6 +69,14 @@ const parseNumber = (val: string) => Number(val.replace(/\D/g, "")) || 0;
 export default function Home() {
   const [user, setUser] = useState<User | null>(null);
   const [authChecking, setAuthChecking] = useState(true);
+  const [showSplash, setShowSplash] = useState(true);
+  const [quoteIdx] = useState(() => Math.floor(Math.random() * 4));
+  const SPLASH_QUOTES = [
+    "\"Build habits, not just a balance.\"",
+    "\"Track the small, master the big.\"",
+    "\"Every rupiah deserves a clear purpose.\"",
+    "\"Discipline today, freedom tomorrow.\"",
+  ];
   const [isSignUp, setIsSignUp] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -153,11 +161,12 @@ export default function Home() {
   const [bLimit, setBLimit] = useState("");
 
   useEffect(() => {
+    const splashTimer = setTimeout(() => setShowSplash(false), 2200);
     const savedPin = localStorage.getItem("inout_pin") || "";
     if (savedPin) { setAppPin(savedPin); setIsLocked(true); }
     supabase.auth.getSession().then(({ data: { session } }) => { setUser(session?.user ?? null); setAuthChecking(false); if (session?.user) void loadAll(); });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, session) => { setUser(session?.user ?? null); if (session?.user) void loadAll(); });
-    return () => subscription.unsubscribe();
+    return () => { clearTimeout(splashTimer); subscription.unsubscribe(); };
   }, []);
 
   useEffect(() => {
@@ -399,7 +408,29 @@ export default function Home() {
   };
   const deleteBudget = async (id: string) => { await supabase.from("budgets").delete().eq("id", id); await loadAll(); };
 
-  if (authChecking) return <div className="min-h-screen flex items-center justify-center bg-[#F6F7F9] font-bold">Loading InOut...</div>;
+  if (showSplash || authChecking) {
+    return (
+      <div
+        onClick={() => !authChecking && setShowSplash(false)}
+        className="fixed inset-0 z-50 bg-[#1D1E20] text-white p-7 flex flex-col justify-between select-none cursor-pointer"
+      >
+        <div className="flex items-center gap-3 pt-2">
+          <img src="/icon-512.png" alt="InOut" className="w-10 h-10 rounded-xl border border-white/15" />
+          <div className="leading-tight text-sm">
+            <p className="text-neutral-300 font-medium">Welcome to</p>
+            <p className="font-extrabold text-white">InOut!</p>
+          </div>
+        </div>
+
+        <div className="text-right space-y-4 pb-4 max-w-sm ml-auto">
+          <p className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-[1.15] text-white">
+            {SPLASH_QUOTES[quoteIdx]}
+          </p>
+          <p className="text-xs font-semibold text-neutral-400">- inout.app</p>
+        </div>
+      </div>
+    );
+  }
   if (!user) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#F6F7F9] p-5 text-[#1D1E20]">

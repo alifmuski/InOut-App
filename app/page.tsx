@@ -69,6 +69,16 @@ export default function Home() {
   const [accType, setAccType] = useState("Bank");
   const [accInit, setAccInit] = useState("");
   const [editingAcc, setEditingAcc] = useState<Account | null>(null);
+  const [showTransfer, setShowTransfer] = useState(false);
+  const [tfFrom, setTfFrom] = useState("");
+  const [tfTo, setTfTo] = useState("");
+  const [tfAmount, setTfAmount] = useState("");
+  const [editingGoal, setEditingGoal] = useState<Goal | null>(null);
+  const [editGTitle, setEditGTitle] = useState("");
+  const [editGTarget, setEditGTarget] = useState("");
+  const [goalActionMap, setGoalActionMap] = useState<Record<string, "save" | "withdraw">>({});
+  const [dateFilter, setDateFilter] = useState<"all" | "today" | "week" | "this_month" | "last_month">("all");
+  const [confirmDelId, setConfirmDelId] = useState<string | null>(null);
   const [editAccInit, setEditAccInit] = useState("");
   const [obCash, setObCash] = useState("");
   const [obBankName, setObBankName] = useState("BCA");
@@ -215,7 +225,29 @@ export default function Home() {
     setEditingAcc(null); await loadAll();
   };
   const deleteAccount = async (id: string) => { await supabase.from("accounts").delete().eq("id", id); setSelectedAccIdx(-1); await loadAll(); };
-  const deleteTx = async (id: string) => { await supabase.from("transactions").delete().eq("id", id); await loadAll(); };
+  const deleteTx = async (id: string) => {
+    if (confirmDelId !== id) { setConfirmDelId(id); setTimeout(() => setConfirmDelId((prev) => (prev === id ? null : prev)), 3500); return; }
+    await supabase.from("transactions").delete().eq("id", id);
+    setConfirmDelId(null); await loadAll();
+  };
+  const handleTransfer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const amt = parseNumber(tfAmount);
+    const from = tfFrom || accounts[0]?.name || "Cash";
+    const to = tfTo || accounts[1]?.name || accounts[0]?.name || "Cash";
+    if (amt <= 0 || from === to) return;
+    await supabase.from("transactions").insert([
+      { type: "expense", amount: amt, category: "Internal Transfer", account: from, note: `Transfer to ${to}` },
+      { type: "income", amount: amt, category: "Internal Transfer", account: to, note: `Transfer from ${from}` },
+    ]);
+    setTfAmount(""); setShowTransfer(false); await loadAll();
+  };
+  const saveEditGoal = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingGoal || !editGTitle || parseNumber(editGTarget) <= 0) return;
+    await supabase.from("goals").update({ title: editGTitle, target_amount: parseNumber(editGTarget) }).eq("id", editingGoal.id);
+    setEditingGoal(null); await loadAll();
+  };
   const startEditTx = (t: Transaction) => {
     setEditingTx(t); setEditNote(t.note); setEditAmount(Number(t.amount).toLocaleString("id-ID"));
     setEditType(t.type); setEditCat(t.category); setEditAcc(t.account || "Cash");
@@ -279,21 +311,22 @@ export default function Home() {
     return { ...acc, currentBalance: Number(acc.initial_balance) + inc - exp };
   });
   const totalInit = accounts.reduce((a, b) => a + Number(b.initial_balance), 0);
-  const totalIncome = transactions.filter((t) => t.type === "income").reduce((a, b) => a + Number(b.amount), 0);
-  const totalExpense = transactions.filter((t) => t.type === "expense").reduce((a, b) => a + Number(b.amount), 0);
+  const isRealFlow = (t: Transaction) => t.category !== "Internal Transfer" && t.category !== "Goal Allocation";
+  const totalIncome = transactions.filter((t) => t.type === "income" && isRealFlow(t)).reduce((a, b) => a + Number(b.amount), 0);
+  const totalExpense = transactions.filter((t) => t.type === "expense" && isRealFlow(t)).reduce((a, b) => a + Number(b.amount), 0);
   const netBalance = totalInit + totalIncome - totalExpense;
   const activeAcc = selectedAccIdx >= 0 ? accountBalances[selectedAccIdx] : null;
   const displayedBalance = activeAcc ? activeAcc.currentBalance : netBalance;
   const categoryMap: Record<string, number> = {};
-  transactions.filter((t) => t.type === "expense").forEach((t) => { categoryMap[t.category] = (categoryMap[t.category] || 0) + Number(t.amount); });
+  transactions.filter((t) => t.type === "expense" && isRealFlow(t)).forEach((t) => { categoryMap[t.category] = (categoryMap[t.category] || 0) + Number(t.amount); });
   const categoryBreakdown = Object.entries(categoryMap).sort((a, b) => b[1] - a[1]);
   const now = new Date();
   const thisMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
   const lastMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
   const lastMonthKey = `${lastMonthDate.getFullYear()}-${String(lastMonthDate.getMonth() + 1).padStart(2, "0")}`;
-  const thisMonthExp = transactions.filter((t) => t.type === "expense" && t.created_at?.startsWith(thisMonthKey)).reduce((a, b) => a + Number(b.amount), 0);
-  const lastMonthExp = transactions.filter((t) => t.type === "expense" && t.created_at?.startsWith(lastMonthKey)).reduce((a, b) => a + Number(b.amount), 0);
-  const thisMonthInc = transactions.filter((t) => t.type === "income" && t.created_at?.startsWith(thisMonthKey)).reduce((a, b) => a + Number(b.amount), 0);
+  const thisMonthExp = transactions.filter((t) => t.type === "expense" && isRealFlow(t) && t.created_at?.startsWith(thisMonthKey)).reduce((a, b) => a + Number(b.amount), 0);
+  const lastMonthExp = transactions.filter((t) => t.type === "expense" && isRealFlow(t) && t.created_at?.startsWith(lastMonthKey)).reduce((a, b) => a + Number(b.amount), 0);
+  const thisMonthInc = transactions.filter((t) => t.type === "income" && isRealFlow(t) && t.created_at?.startsWith(thisMonthKey)).reduce((a, b) => a + Number(b.amount), 0);
   const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   const dailyPattern = dayNames.map((day, idx) => ({ day, sum: transactions.filter((t) => t.type === "expense" && new Date(t.created_at).getDay() === idx).reduce((a, b) => a + Number(b.amount), 0) }));
   const maxPattern = Math.max(...dailyPattern.map((d) => d.sum), 1);
@@ -322,7 +355,15 @@ export default function Home() {
         : savingsRate >= 0
           ? { label: "Tight", badge: "bg-amber-500/15 text-amber-600", bar: "bg-amber-500", width: Math.max(savingsRate, 12), desc: `Only ${savingsRate}% left (target ≥ 20%)` }
           : { label: "Deficit", badge: "bg-rose-500/15 text-rose-500", bar: "bg-rose-500", width: 100, desc: "Monthly expenses exceed recorded income" };
-  const filteredTx = transactions.filter((t) => (t.note?.toLowerCase().includes(search.toLowerCase()) || t.category?.toLowerCase().includes(search.toLowerCase())) && (filterType === "all" || t.type === filterType));
+  const todayStr = now.toISOString().slice(0, 10);
+  const weekAgo = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6).toISOString().slice(0, 10);
+  const filteredTx = transactions.filter((t) => {
+    const matchText = t.note?.toLowerCase().includes(search.toLowerCase()) || t.category?.toLowerCase().includes(search.toLowerCase()) || (t.account || "").toLowerCase().includes(search.toLowerCase());
+    const matchType = filterType === "all" || (filterType === "transfer" ? t.category === "Internal Transfer" : t.type === filterType);
+    const dStr = (t.created_at || "").slice(0, 10);
+    const matchDate = dateFilter === "all" ? true : dateFilter === "today" ? dStr === todayStr : dateFilter === "week" ? dStr >= weekAgo : dateFilter === "this_month" ? dStr.startsWith(thisMonthKey) : dStr.startsWith(lastMonthKey);
+    return matchText && matchType && matchDate;
+  });
   const bgMain = darkMode ? "bg-[#121316] text-neutral-100" : "bg-[#F6F7F9] text-[#1D1E20]";
   const cardBg = darkMode ? "bg-[#1C1E22] border-neutral-800" : "bg-white border-transparent shadow-xs";
   const userName = user.email?.split("@")[0] || "User";
@@ -461,7 +502,12 @@ export default function Home() {
             <div className="bg-[#1D1E20] text-white p-6 rounded-[28px] shadow-xl space-y-4">
               <div className="flex justify-between items-center text-xs text-neutral-400">
                 <span>{activeAcc ? `${activeAcc.name} Balance` : "Total Net Balance"}</span>
-                <button onClick={() => setShowAddAcc(!showAddAcc)} className="text-white font-bold flex items-center gap-1 bg-white/10 px-2.5 py-1 rounded-full"><Plus size={12} /> Account</button>
+                <div className="flex items-center gap-1.5">
+                  {accounts.length >= 2 && (
+                    <button onClick={() => { setTfFrom(accounts[0]?.name || ""); setTfTo(accounts[1]?.name || ""); setShowTransfer(!showTransfer); setShowAddAcc(false); }} className="text-white font-bold bg-white/10 px-2.5 py-1 rounded-full">⇄ Transfer</button>
+                  )}
+                  <button onClick={() => { setShowAddAcc(!showAddAcc); setShowTransfer(false); }} className="text-white font-bold flex items-center gap-1 bg-white/10 px-2.5 py-1 rounded-full"><Plus size={12} /> Account</button>
+                </div>
               </div>
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-3xl font-extrabold tracking-tight">
@@ -486,10 +532,31 @@ export default function Home() {
               </div>
             </div>
 
+            {showTransfer && accounts.length >= 2 && (
+              <form onSubmit={handleTransfer} className={`p-4 rounded-3xl border space-y-2.5 ${cardBg}`}>
+                <p className="text-xs font-extrabold">Transfer Between Accounts</p>
+                <div className="grid grid-cols-2 gap-2">
+                  <select value={tfFrom} onChange={(e) => setTfFrom(e.target.value)} className="px-3 py-2 rounded-xl bg-neutral-500/10 text-xs font-bold">
+                    {accounts.map((a) => (<option key={a.id} value={a.name}>From: {a.name}</option>))}
+                  </select>
+                  <select value={tfTo} onChange={(e) => setTfTo(e.target.value)} className="px-3 py-2 rounded-xl bg-neutral-500/10 text-xs font-bold">
+                    {accounts.map((a) => (<option key={a.id} value={a.name}>To: {a.name}</option>))}
+                  </select>
+                </div>
+                <input type="text" inputMode="numeric" required placeholder="Transfer Amount Rp" value={tfAmount} onChange={(e) => setTfAmount(formatThousand(e.target.value))} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
+                <button type="submit" className="w-full bg-[#1D1E20] text-white py-2.5 rounded-xl text-xs font-bold">Confirm Transfer</button>
+              </form>
+            )}
+
             {showAddAcc && (
               <form onSubmit={addAccount} className={`p-4 rounded-3xl border space-y-2.5 ${cardBg}`}>
+                <div className="flex gap-1.5 overflow-x-auto pb-1">
+                  {[{ n: "BCA", t: "Bank" }, { n: "Mandiri", t: "Bank" }, { n: "BRI", t: "Bank" }, { n: "GoPay", t: "E-Wallet" }, { n: "OVO", t: "E-Wallet" }, { n: "DANA", t: "E-Wallet" }].map((p) => (
+                    <button key={p.n} type="button" onClick={() => { setAccName(p.n); setAccType(p.t); }} className="px-2.5 py-1 rounded-full bg-neutral-500/10 text-[11px] font-bold shrink-0">+ {p.n}</button>
+                  ))}
+                </div>
                 <div className="grid grid-cols-3 gap-2">
-                  <input type="text" required placeholder="BCA / GoPay" value={accName} onChange={(e) => setAccName(e.target.value)} className="px-3 py-2 rounded-xl bg-neutral-500/10 text-xs" />
+                  <input type="text" required placeholder="Account Name" value={accName} onChange={(e) => setAccName(e.target.value)} className="px-3 py-2 rounded-xl bg-neutral-500/10 text-xs" />
                   <select value={accType} onChange={(e) => setAccType(e.target.value)} className="px-3 py-2 rounded-xl bg-neutral-500/10 text-xs"><option value="Bank">Bank</option><option value="E-Wallet">E-Wallet</option><option value="Cash">Cash</option></select>
                   <input type="text" inputMode="numeric" required placeholder="Initial Rp" value={accInit} onChange={(e) => setAccInit(formatThousand(e.target.value))} className="px-3 py-2 rounded-xl bg-neutral-500/10 text-xs" />
                 </div>
@@ -614,15 +681,25 @@ export default function Home() {
 
         {tab === "history" && (
           <div className="space-y-3">
-            <h2 className="font-extrabold text-base">Transactions</h2>
+            <h2 className="font-extrabold text-base">Transactions ({filteredTx.length})</h2>
             <div className="flex gap-2">
-              <div className={`flex-1 flex items-center gap-2 px-3.5 py-2.5 rounded-full border ${cardBg}`}><Search size={14} className="text-neutral-400" /><input type="text" placeholder="Search..." value={search} onChange={(e) => setSearch(e.target.value)} className="bg-transparent text-xs w-full focus:outline-none" /></div>
-              <select value={filterType} onChange={(e) => setFilterType(e.target.value)} className={`px-3.5 py-2.5 rounded-full border text-xs font-bold ${cardBg}`}><option value="all">All</option><option value="income">Income</option><option value="expense">Expense</option></select>
+              <div className={`flex-1 flex items-center gap-2 px-3.5 py-2.5 rounded-full border ${cardBg}`}><Search size={14} className="text-neutral-400" /><input type="text" placeholder="Search note, category, account..." value={search} onChange={(e) => setSearch(e.target.value)} className="bg-transparent text-xs w-full focus:outline-none" /></div>
+              <select value={filterType} onChange={(e) => setFilterType(e.target.value)} className={`px-3.5 py-2.5 rounded-full border text-xs font-bold ${cardBg}`}><option value="all">All</option><option value="income">Income</option><option value="expense">Expense</option><option value="transfer">Transfers</option></select>
             </div>
+            <div className="flex gap-1.5 overflow-x-auto pb-1">
+              {[{ id: "all", label: "All Time" }, { id: "today", label: "Today" }, { id: "week", label: "Last 7 Days" }, { id: "this_month", label: "This Month" }, { id: "last_month", label: "Last Month" }].map((p) => (
+                <button key={p.id} onClick={() => setDateFilter(p.id as typeof dateFilter)} className={`px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 border ${dateFilter === p.id ? "bg-[#1D1E20] text-white" : cardBg}`}>{p.label}</button>
+              ))}
+            </div>
+            {filteredTx.length === 0 && <p className="text-xs text-neutral-400 text-center py-6">No transactions in this period.</p>}
             {filteredTx.map((t) => (
               <div key={t.id} className={`p-3.5 rounded-2xl border flex justify-between items-center ${cardBg}`}>
-                <div className="flex items-center gap-3"><div className="w-10 h-10 rounded-2xl bg-neutral-500/10 flex items-center justify-center shrink-0">{getCategoryIcon(t.category)}</div><div><p className="font-bold text-sm">{t.note}</p><p className="text-[11px] text-neutral-400">{t.category} • {t.account || "Cash"} • {new Date(t.created_at).toLocaleDateString("en-GB")}</p></div></div>
-                <div className="flex items-center gap-2.5"><p className={`font-extrabold text-sm ${t.type === "income" ? "text-emerald-500" : ""}`}>{t.type === "income" ? "+" : "-"}Rp {Number(t.amount).toLocaleString("id-ID")}</p><button onClick={() => startEditTx(t)} className="text-neutral-400 hover:text-neutral-900"><Pencil size={14} /></button><button onClick={() => deleteTx(t.id)} className="text-neutral-300 hover:text-rose-500"><Trash2 size={14} /></button></div>
+                <div className="flex items-center gap-3 min-w-0"><div className="w-10 h-10 rounded-2xl bg-neutral-500/10 flex items-center justify-center shrink-0">{getCategoryIcon(t.category)}</div><div className="truncate"><p className="font-bold text-sm truncate">{t.note}</p><p className="text-[11px] text-neutral-400">{t.category} • {t.account || "Cash"} • {new Date(t.created_at).toLocaleDateString("en-GB")}</p></div></div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <p className={`font-extrabold text-sm ${t.category === "Internal Transfer" ? "text-sky-500" : t.type === "income" ? "text-emerald-500" : ""}`}>{t.type === "income" ? "+" : "-"}Rp {Number(t.amount).toLocaleString("id-ID")}</p>
+                  <button onClick={() => startEditTx(t)} className="text-neutral-400 hover:text-neutral-900 p-1"><Pencil size={14} /></button>
+                  <button onClick={() => deleteTx(t.id)} className={`p-1 rounded-lg text-[10px] font-bold transition ${confirmDelId === t.id ? "bg-rose-500 text-white px-2" : "text-neutral-300 hover:text-rose-500"}`}>{confirmDelId === t.id ? "Confirm?" : <Trash2 size={14} />}</button>
+                </div>
               </div>
             ))}
           </div>
@@ -650,15 +727,21 @@ export default function Home() {
                   <div key={g.id} className={`p-4 rounded-3xl border space-y-2.5 ${cardBg}`}>
                     <div className="flex justify-between items-center">
                       <div><p className="font-bold text-sm">{g.title}</p><p className="text-[11px] text-neutral-400">Rp {Number(g.saved_amount).toLocaleString("id-ID")} / Rp {Number(g.target_amount).toLocaleString("id-ID")} ({pct}%)</p></div>
-                      <button onClick={() => deleteGoal(g.id)} className="text-neutral-300 hover:text-rose-500"><Trash2 size={14} /></button>
+                      <div className="flex items-center gap-2">
+                        <button onClick={() => { setEditingGoal(g); setEditGTitle(g.title); setEditGTarget(Number(g.target_amount).toLocaleString("id-ID")); }} className="text-neutral-400 hover:text-neutral-900"><Pencil size={14} /></button>
+                        <button onClick={() => deleteGoal(g.id)} className="text-neutral-300 hover:text-rose-500"><Trash2 size={14} /></button>
+                      </div>
                     </div>
                     <div className="w-full h-2.5 bg-neutral-500/15 rounded-full overflow-hidden"><div className="h-full bg-emerald-500 rounded-full transition-all" style={{ width: `${Number(g.saved_amount) > 0 ? Math.max(pct, 6) : 0}%` }} /></div>
                     <div className="flex gap-1.5 pt-1">
-                      <select value={depositAccMap[g.id] || accounts[0]?.name || "Cash"} onChange={(e) => setDepositAccMap({ ...depositAccMap, [g.id]: e.target.value })} className="px-2.5 py-1.5 rounded-xl bg-neutral-500/10 text-[11px] font-bold">
+                      <select value={goalActionMap[g.id] || "save"} onChange={(e) => setGoalActionMap({ ...goalActionMap, [g.id]: e.target.value as "save" | "withdraw" })} className="px-2 py-1.5 rounded-xl bg-neutral-500/10 text-[11px] font-bold">
+                        <option value="save">Save</option><option value="withdraw">Withdraw</option>
+                      </select>
+                      <select value={depositAccMap[g.id] || accounts[0]?.name || "Cash"} onChange={(e) => setDepositAccMap({ ...depositAccMap, [g.id]: e.target.value })} className="px-2 py-1.5 rounded-xl bg-neutral-500/10 text-[11px] font-bold">
                         {(accounts.length > 0 ? accounts.map((a) => a.name) : ["Cash"]).map((accName) => (<option key={accName} value={accName}>{accName}</option>))}
                       </select>
-                      <input type="text" inputMode="numeric" placeholder="Add savings Rp..." value={depVal} onChange={(e) => setDepositMap({ ...depositMap, [g.id]: formatThousand(e.target.value) })} className="flex-1 px-3 py-1.5 rounded-xl bg-neutral-500/10 text-xs min-w-0" />
-                      <button type="button" onClick={async () => { const add = parseNumber(depVal); const srcAcc = depositAccMap[g.id] || accounts[0]?.name || "Cash"; if (add <= 0) return; await supabase.from("goals").update({ saved_amount: Number(g.saved_amount) + add }).eq("id", g.id); await supabase.from("transactions").insert({ type: "expense", amount: add, category: "Goal Allocation", account: srcAcc, note: `Transfer to Goal: ${g.title}` }); setDepositMap({ ...depositMap, [g.id]: "" }); await loadAll(); }} className="bg-[#1D1E20] text-white px-3 py-1.5 rounded-xl text-xs font-bold shrink-0">+ Save</button>
+                      <input type="text" inputMode="numeric" placeholder="Amount Rp" value={depVal} onChange={(e) => setDepositMap({ ...depositMap, [g.id]: formatThousand(e.target.value) })} className="flex-1 px-2.5 py-1.5 rounded-xl bg-neutral-500/10 text-xs min-w-0" />
+                      <button type="button" onClick={async () => { const amt = parseNumber(depVal); const acc = depositAccMap[g.id] || accounts[0]?.name || "Cash"; const mode = goalActionMap[g.id] || "save"; if (amt <= 0) return; if (mode === "withdraw") { const w = Math.min(amt, Number(g.saved_amount)); if (w <= 0) return; await supabase.from("goals").update({ saved_amount: Number(g.saved_amount) - w }).eq("id", g.id); await supabase.from("transactions").insert({ type: "income", amount: w, category: "Goal Allocation", account: acc, note: `Withdraw from Goal: ${g.title}` }); } else { await supabase.from("goals").update({ saved_amount: Number(g.saved_amount) + amt }).eq("id", g.id); await supabase.from("transactions").insert({ type: "expense", amount: amt, category: "Goal Allocation", account: acc, note: `Transfer to Goal: ${g.title}` }); } setDepositMap({ ...depositMap, [g.id]: "" }); await loadAll(); }} className="bg-[#1D1E20] text-white px-3 py-1.5 rounded-xl text-xs font-bold shrink-0">Go</button>
                     </div>
                   </div>
                 );
@@ -667,10 +750,12 @@ export default function Home() {
 
             <form onSubmit={addBudget} className={`p-4 rounded-3xl border space-y-2.5 ${cardBg}`}>
               <h3 className="font-bold text-xs">Monthly Category Budget</h3>
-              <div className="grid grid-cols-3 gap-2">
-                <select value={bCat} onChange={(e) => setBCat(e.target.value)} className="px-3 py-2 rounded-xl bg-neutral-500/10 text-xs">{BUDGET_CATEGORIES.map((c) => (<option key={c} value={c}>{c}</option>))}</select>
-                <input type="text" inputMode="numeric" placeholder="Limit Rp" value={bLimit} onChange={(e) => setBLimit(formatThousand(e.target.value))} className="px-3 py-2 rounded-xl bg-neutral-500/10 text-xs" />
-                <button type="submit" className="bg-[#1D1E20] text-white rounded-xl py-2 text-xs font-bold">Set</button>
+              <select value={bCat} onChange={(e) => setBCat(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold">
+                {BUDGET_CATEGORIES.map((c) => (<option key={c} value={c}>{c}</option>))}
+              </select>
+              <div className="flex gap-2">
+                <input type="text" inputMode="numeric" placeholder="Monthly Limit Rp (e.g. 2.000.000)" value={bLimit} onChange={(e) => setBLimit(formatThousand(e.target.value))} className="flex-1 px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
+                <button type="submit" className="bg-[#1D1E20] text-white rounded-xl px-5 py-2.5 text-xs font-bold shrink-0">Set Limit</button>
               </div>
             </form>
             {budgets.map((b) => {
@@ -697,11 +782,15 @@ export default function Home() {
           <div className="space-y-4">
             <h2 className="font-extrabold text-base">Analytics</h2>
             <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
-              <h3 className="font-bold text-xs text-neutral-400">Monthly Comparison</h3>
-              <div className="grid grid-cols-3 gap-2 text-center">
-                <div className="p-2.5 rounded-2xl bg-neutral-500/5"><p className="text-[10px] text-neutral-400">Last Month</p><p className="font-bold text-xs mt-1">Rp {lastMonthExp.toLocaleString("id-ID")}</p></div>
-                <div className="p-2.5 rounded-2xl bg-rose-500/10 text-rose-500"><p className="text-[10px]">This Month Out</p><p className="font-bold text-xs mt-1">Rp {thisMonthExp.toLocaleString("id-ID")}</p></div>
-                <div className="p-2.5 rounded-2xl bg-emerald-500/10 text-emerald-500"><p className="text-[10px]">This Month In</p><p className="font-bold text-xs mt-1">Rp {thisMonthInc.toLocaleString("id-ID")}</p></div>
+              <div className="flex justify-between items-center">
+                <h3 className="font-bold text-xs text-neutral-400">Monthly Cashflow Summary</h3>
+                <span className="text-[11px] font-bold text-neutral-400">Avg/day: Rp {Math.round(thisMonthExp / Math.max(now.getDate(), 1)).toLocaleString("id-ID")}</span>
+              </div>
+              <div className="grid grid-cols-2 gap-2.5 text-center">
+                <div className="p-3 rounded-2xl bg-neutral-500/5"><p className="text-[10px] text-neutral-400">Last Month Expense</p><p className="font-extrabold text-xs mt-1">Rp {lastMonthExp.toLocaleString("id-ID")}</p></div>
+                <div className="p-3 rounded-2xl bg-rose-500/10 text-rose-500"><p className="text-[10px]">This Month Expense</p><p className="font-extrabold text-xs mt-1">Rp {thisMonthExp.toLocaleString("id-ID")}</p></div>
+                <div className="p-3 rounded-2xl bg-emerald-500/10 text-emerald-500"><p className="text-[10px]">This Month Income</p><p className="font-extrabold text-xs mt-1">Rp {thisMonthInc.toLocaleString("id-ID")}</p></div>
+                <div className="p-3 rounded-2xl bg-sky-500/10 text-sky-600"><p className="text-[10px]">This Month Net</p><p className="font-extrabold text-xs mt-1">{monthNet >= 0 ? "+" : ""}Rp {monthNet.toLocaleString("id-ID")}</p></div>
               </div>
             </div>
             <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
@@ -731,6 +820,20 @@ export default function Home() {
           </div>
         )}
       </div>
+
+      {editingGoal && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-5">
+          <form onSubmit={saveEditGoal} className={`w-full max-w-xs p-5 rounded-[28px] border space-y-3 ${cardBg}`}>
+            <div className="flex justify-between items-center">
+              <h3 className="font-extrabold text-sm">Edit Goal</h3>
+              <button type="button" onClick={() => setEditingGoal(null)} className="text-xs text-neutral-400 font-bold">Cancel</button>
+            </div>
+            <input type="text" required placeholder="Goal Title" value={editGTitle} onChange={(e) => setEditGTitle(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
+            <input type="text" inputMode="numeric" required placeholder="Target Amount Rp" value={editGTarget} onChange={(e) => setEditGTarget(formatThousand(e.target.value))} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
+            <button type="submit" className="w-full bg-[#1D1E20] text-white py-2.5 rounded-xl text-xs font-bold">Save Goal</button>
+          </form>
+        </div>
+      )}
 
       {editingAcc && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-5">

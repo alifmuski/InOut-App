@@ -8,7 +8,18 @@ type TabType = "dashboard" | "history" | "goals" | "analytics";
 interface Transaction { id: string; type: "income" | "expense"; amount: number; category: string; account?: string; note: string; created_at: string; }
 interface Account { id: string; name: string; type?: string; initial_balance: number; }
 interface Budget { id: string; category: string; limit_amount: number; }
-interface Goal { id: string; title: string; target_amount: number; saved_amount: number; }
+interface Goal { id: string; title: string; target_amount: number; saved_amount: number; category?: string; subcategory?: string; }
+
+const GOAL_CATEGORIES: Record<string, string[]> = {
+  "Emergency Fund": ["3-Month Reserve", "6-Month Reserve", "Medical Buffer"],
+  "Travel & Holiday": ["Domestic Trip", "International Trip", "Staycation", "Flight & Hotel"],
+  "Gadget & Tech": ["Smartphone", "Laptop / PC", "Camera & Gear", "Accessories"],
+  "Home & Property": ["House DP", "Renovation", "Furniture & Appliances", "Rent Deposit"],
+  "Vehicle": ["Motorcycle", "Car DP", "Service & Tax"],
+  "Education & Career": ["Course / Bootcamp", "Degree / Tuition", "Certification"],
+  "Life & Family": ["Wedding", "Child Fund", "Family Gift"],
+  "Investment": ["Gold / Antam", "Stocks / ETF", "Mutual Funds"],
+};
 
 const getCategoryIcon = (cat: string) => {
   const c = (cat || "").toLowerCase();
@@ -96,6 +107,8 @@ export default function Home() {
   const [showAddGoal, setShowAddGoal] = useState(false);
   const [gTitle, setGTitle] = useState("");
   const [gTarget, setGTarget] = useState("");
+  const [gCat, setGCat] = useState("Emergency Fund");
+  const [gSubcat, setGSubcat] = useState("3-Month Reserve");
   const [goalError, setGoalError] = useState("");
   const [depositMap, setDepositMap] = useState<Record<string, string>>({});
   const [depositAccMap, setDepositAccMap] = useState<Record<string, string>>({});
@@ -310,7 +323,7 @@ export default function Home() {
     e.preventDefault(); setGoalError("");
     const target = parseNumber(gTarget);
     if (!gTitle || target <= 0) return;
-    const { error } = await supabase.from("goals").insert({ title: gTitle, target_amount: target, saved_amount: 0 });
+    const { error } = await supabase.from("goals").insert({ title: gTitle, target_amount: target, saved_amount: 0, category: gCat, subcategory: gSubcat });
     if (error) { setGoalError(error.message); return; }
     setGTitle(""); setGTarget(""); setShowAddGoal(false); await loadAll();
   };
@@ -490,7 +503,7 @@ export default function Home() {
                   </div>
                 </div>
                 <div>
-                  <h2 className="text-2xl font-extrabold tracking-tight">{liveGoal.title}</h2>
+                  <p className="text-[11px] font-bold text-emerald-600">{liveGoal.category || "Savings"} • {liveGoal.subcategory || "General"}</p><h2 className="text-2xl font-extrabold tracking-tight">{liveGoal.title}</h2>
                   <p className="text-xs text-neutral-400 mt-0.5">Keep saving to reach your target goal</p>
                 </div>
                 <div className="flex justify-between items-baseline pt-1">
@@ -530,7 +543,7 @@ export default function Home() {
                     </select>
                     <input type="text" inputMode="numeric" placeholder="Amount Rp..." value={depVal} onChange={(e) => setDepositMap({ ...depositMap, [liveGoal.id]: formatThousand(e.target.value) })} className="flex-1 px-3 py-2 rounded-xl bg-neutral-500/10 text-xs focus:outline-none min-w-0" />
                   </div>
-                  <button type="button" onClick={async () => { const add = parseNumber(depVal); const srcAcc = depositAccMap[liveGoal.id] || accounts[0]?.name || "Cash"; if (add <= 0) return; const { error } = await supabase.rpc("allocate_goal_atomic", { p_goal_id: liveGoal.id, p_account_name: srcAcc, p_amount: add, p_mode: "save" }); if (error) { alert(error.message); return; } setDepositMap({ ...depositMap, [liveGoal.id]: "" }); await loadAll(); }} className="w-full bg-[#1D1E20] text-white py-2.5 rounded-xl text-xs font-bold">Transfer from Account to Goal</button>
+                  <button type="button" onClick={async () => { const add = parseNumber(depVal); const srcAcc = depositAccMap[liveGoal.id] || accounts[0]?.name || "Cash"; if (add <= 0) return; const srcBal = accountBalances.find((a) => a.name.toLowerCase() === srcAcc.toLowerCase())?.currentBalance ?? 0; if (netBalance <= 0 || srcBal <= 0 || add > srcBal) { alert(`Saldo ${srcAcc} tidak mencukupi (Tersedia: Rp ${srcBal.toLocaleString("id-ID")}).`); return; } const { error } = await supabase.rpc("allocate_goal_atomic", { p_goal_id: liveGoal.id, p_account_name: srcAcc, p_amount: add, p_mode: "save" }); if (error) { alert(error.message); return; } setDepositMap({ ...depositMap, [liveGoal.id]: "" }); await loadAll(); }} className="w-full bg-[#1D1E20] text-white py-2.5 rounded-xl text-xs font-bold">Transfer from Account to Goal</button>
                 </div>
                 {goalTxs.map((t) => (
                   <div key={t.id} className={`p-3.5 rounded-2xl border flex justify-between items-center ${cardBg}`}>
@@ -694,7 +707,7 @@ export default function Home() {
                         <div className={`w-10 h-10 rounded-2xl flex items-center justify-center ${isSecond ? "bg-amber-500/15 text-amber-500" : "bg-emerald-500/15 text-emerald-500"}`}>
                           <Target size={18} />
                         </div>
-                        <span className="font-bold text-sm">{g.title}</span>
+                        <div><p className="font-bold text-sm">{g.title}</p><p className="text-[10px] text-neutral-400 font-semibold">{g.category || "Savings"} • {g.subcategory || "General"}</p></div>
                       </div>
                       <span className="text-neutral-400 text-xs font-bold">&gt;</span>
                     </div>
@@ -768,8 +781,16 @@ export default function Home() {
             {goalError && <p className="text-xs bg-rose-50 text-rose-600 p-3 rounded-2xl">{goalError}</p>}
             {showAddGoal && (
               <form onSubmit={addGoal} className={`p-4 rounded-3xl border space-y-2.5 ${cardBg}`}>
-                <input type="text" required placeholder="Goal Title (e.g. New Laptop, Trip)" value={gTitle} onChange={(e) => setGTitle(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs" />
-                <input type="text" inputMode="numeric" required placeholder="Target Rp (e.g. 10.000.000)" value={gTarget} onChange={(e) => setGTarget(formatThousand(e.target.value))} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs" />
+                <input type="text" required placeholder="Goal Title (e.g. Bali Trip, MacBook)" value={gTitle} onChange={(e) => setGTitle(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
+                <div className="grid grid-cols-2 gap-2">
+                  <select value={gCat} onChange={(e) => { const c = e.target.value; setGCat(c); setGSubcat(GOAL_CATEGORIES[c]?.[0] || "General"); }} className="px-3 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold">
+                    {Object.keys(GOAL_CATEGORIES).map((c) => (<option key={c} value={c}>{c}</option>))}
+                  </select>
+                  <select value={gSubcat} onChange={(e) => setGSubcat(e.target.value)} className="px-3 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold">
+                    {(GOAL_CATEGORIES[gCat] || ["General"]).map((sc) => (<option key={sc} value={sc}>{sc}</option>))}
+                  </select>
+                </div>
+                <input type="text" inputMode="numeric" required placeholder="Target Rp (e.g. 10.000.000)" value={gTarget} onChange={(e) => setGTarget(formatThousand(e.target.value))} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
                 <button type="submit" className="w-full bg-[#1D1E20] text-white py-2.5 rounded-xl text-xs font-bold">Create Goal</button>
               </form>
             )}
@@ -795,7 +816,7 @@ export default function Home() {
                         {(accounts.length > 0 ? accounts.map((a) => a.name) : ["Cash"]).map((accName) => (<option key={accName} value={accName}>{accName}</option>))}
                       </select>
                       <input type="text" inputMode="numeric" placeholder="Amount Rp" value={depVal} onChange={(e) => setDepositMap({ ...depositMap, [g.id]: formatThousand(e.target.value) })} className="flex-1 px-2.5 py-1.5 rounded-xl bg-neutral-500/10 text-xs min-w-0" />
-                      <button type="button" onClick={async () => { const amt = parseNumber(depVal); const acc = depositAccMap[g.id] || accounts[0]?.name || "Cash"; const mode = goalActionMap[g.id] || "save"; if (amt <= 0) return; const { error } = await supabase.rpc("allocate_goal_atomic", { p_goal_id: g.id, p_account_name: acc, p_amount: amt, p_mode: mode }); if (error) { alert(error.message); return; } setDepositMap({ ...depositMap, [g.id]: "" }); await loadAll(); }} className="bg-[#1D1E20] text-white px-3 py-1.5 rounded-xl text-xs font-bold shrink-0">Go</button>
+                      <button type="button" onClick={async () => { setGoalError(""); const amt = parseNumber(depVal); const acc = depositAccMap[g.id] || accounts[0]?.name || "Cash"; const mode = goalActionMap[g.id] || "save"; if (amt <= 0) return; if (mode === "save") { const srcBal = accountBalances.find((a) => a.name.toLowerCase() === acc.toLowerCase())?.currentBalance ?? 0; if (netBalance <= 0 || srcBal <= 0 || amt > srcBal) { setGoalError(`Saldo ${acc} tidak mencukupi (Tersedia: Rp ${srcBal.toLocaleString("id-ID")}).`); return; } } const { error } = await supabase.rpc("allocate_goal_atomic", { p_goal_id: g.id, p_account_name: acc, p_amount: amt, p_mode: mode }); if (error) { setGoalError(error.message); return; } setDepositMap({ ...depositMap, [g.id]: "" }); await loadAll(); }} className="bg-[#1D1E20] text-white px-3 py-1.5 rounded-xl text-xs font-bold shrink-0">Go</button>
                     </div>
                   </div>
                 );

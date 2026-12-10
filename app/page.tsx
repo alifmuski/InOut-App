@@ -64,6 +64,13 @@ export default function Home() {
     return () => subscription.unsubscribe();
   }, []);
 
+  useEffect(() => {
+    const color = darkMode ? "#121316" : "#F6F7F9";
+    document.documentElement.style.backgroundColor = color;
+    document.body.style.backgroundColor = color;
+    document.querySelectorAll("meta[name=theme-color]").forEach((m) => m.setAttribute("content", color));
+  }, [darkMode]);
+
   const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault(); setAuthError("");
     const { error } = isSignUp ? await supabase.auth.signUp({ email, password }) : await supabase.auth.signInWithPassword({ email, password });

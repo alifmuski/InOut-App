@@ -113,6 +113,7 @@ export default function Home() {
   const [filterType, setFilterType] = useState("all");
   const [loading, setLoading] = useState(false);
   const [showAddAcc, setShowAddAcc] = useState(false);
+  const [showAccountsModal, setShowAccountsModal] = useState(false);
   const [accName, setAccName] = useState("");
   const [accType, setAccType] = useState("Bank");
   const [accInit, setAccInit] = useState("");
@@ -621,10 +622,10 @@ export default function Home() {
 
         {tab === "dashboard" && (
           <div className="space-y-5">
-            <div className="bg-[#1D1E20] text-white p-6 rounded-[28px] shadow-xl space-y-4">
+            <div onClick={() => setShowAccountsModal(true)} className="bg-[#1D1E20] text-white p-6 rounded-[28px] shadow-xl space-y-4 cursor-pointer active:scale-[0.99] transition">
               <div className="flex justify-between items-center text-xs text-neutral-400">
-                <span>{activeAcc ? `${activeAcc.name} Balance` : "Total Net Balance"}</span>
-                <div className="flex items-center gap-1.5">
+                <span>{activeAcc ? `${activeAcc.name} Balance` : "Total Net Balance"} <span className="text-[10px] opacity-60">• Tap for details</span></span>
+                <div onClick={(e) => e.stopPropagation()} className="flex items-center gap-1.5">
                   {accounts.length >= 2 && (
                     <button onClick={() => { setTfFrom(accounts[0]?.name || ""); setTfTo(accounts[1]?.name || ""); setShowTransfer(!showTransfer); setShowAddAcc(false); }} className="text-white font-bold bg-white/10 px-2.5 py-1 rounded-full">⇄ Transfer</button>
                   )}
@@ -637,7 +638,7 @@ export default function Home() {
                 </h2>
                 <button
                   type="button"
-                  onClick={() => setHideBalance(!hideBalance)}
+                  onClick={(e) => { e.stopPropagation(); setHideBalance(!hideBalance); }}
                   className="p-2 rounded-full bg-white/10 text-neutral-300 hover:text-white transition shrink-0"
                   title={hideBalance ? "Show Balance" : "Hide Balance"}
                 >
@@ -685,17 +686,6 @@ export default function Home() {
                 <button type="submit" className="w-full bg-[#1D1E20] text-white py-2 rounded-xl text-xs font-bold">Save Account</button>
               </form>
             )}
-
-            <div className="flex gap-2 overflow-x-auto pb-1">
-              <button onClick={() => setSelectedAccIdx(-1)} className={`px-3.5 py-2 rounded-2xl text-xs font-bold shrink-0 border ${selectedAccIdx === -1 ? "bg-[#1D1E20] text-white" : cardBg}`}>All Accounts</button>
-              {accountBalances.map((acc, idx) => (
-                <div key={acc.id} className={`px-3.5 py-2 rounded-2xl text-xs font-bold shrink-0 border flex items-center gap-2 ${selectedAccIdx === idx ? "bg-[#1D1E20] text-white" : cardBg}`}>
-                  <button type="button" onClick={() => setSelectedAccIdx(idx)}>{acc.name}: Rp {acc.currentBalance.toLocaleString("id-ID")}</button>
-                  <button type="button" onClick={() => { setEditingAcc(acc); setEditAccInit(Number(acc.initial_balance).toLocaleString("id-ID")); }} className="text-neutral-400 hover:text-emerald-500 ml-1" title="Edit Initial Balance"><Pencil size={11} /></button>
-                  <button type="button" onClick={() => deleteAccount(acc.id)} className="text-rose-400 hover:text-rose-600" title="Delete Account">×</button>
-                </div>
-              ))}
-            </div>
 
             <div className={`p-4 rounded-[28px] border space-y-3 ${cardBg}`}>
               <div className="flex justify-between items-center gap-2">
@@ -1043,6 +1033,73 @@ export default function Home() {
             <input type="text" inputMode="numeric" required placeholder="Initial Balance Rp" value={editAccInit} onChange={(e) => setEditAccInit(formatThousand(e.target.value))} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
             <button type="submit" className="w-full bg-[#1D1E20] text-white py-2.5 rounded-xl text-xs font-bold">Update Initial Balance</button>
           </form>
+        </div>
+      )}
+
+      {showAccountsModal && (
+        <div onClick={() => setShowAccountsModal(false)} className="fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center p-4">
+          <div onClick={(e) => e.stopPropagation()} className={`w-full max-w-sm p-5 rounded-[32px] border shadow-2xl space-y-4 ${cardBg}`}>
+            <div className="flex justify-between items-center">
+              <div>
+                <h3 className="font-extrabold text-base">Accounts &amp; Balances</h3>
+                <p className="text-[11px] text-neutral-400">Select an account to view on main card</p>
+              </div>
+              <button type="button" onClick={() => setShowAccountsModal(false)} className="p-1.5 rounded-full bg-neutral-500/10"><X size={16} /></button>
+            </div>
+
+            <div className="space-y-2 max-h-72 overflow-y-auto">
+              <div
+                onClick={() => { setSelectedAccIdx(-1); setShowAccountsModal(false); }}
+                className={`p-3.5 rounded-2xl border flex justify-between items-center cursor-pointer ${selectedAccIdx === -1 ? "bg-[#1D1E20] text-white border-[#1D1E20]" : darkMode ? "bg-white/5 border-neutral-800" : "bg-[#F6F7F9] border-transparent"}`}
+              >
+                <div>
+                  <p className="font-bold text-xs">All Accounts (Net Balance)</p>
+                  <p className="text-[10px] opacity-60">{accounts.length} active accounts</p>
+                </div>
+                <p className="font-extrabold text-xs">{hideBalance ? "Rp ••••••" : `Rp ${netBalance.toLocaleString("id-ID")}`}</p>
+              </div>
+
+              {accountBalances.map((acc, idx) => (
+                <div
+                  key={acc.id}
+                  onClick={() => { setSelectedAccIdx(idx); setShowAccountsModal(false); }}
+                  className={`p-3.5 rounded-2xl border flex justify-between items-center cursor-pointer ${selectedAccIdx === idx ? "bg-[#1D1E20] text-white border-[#1D1E20]" : darkMode ? "bg-white/5 border-neutral-800" : "bg-[#F6F7F9] border-transparent"}`}
+                >
+                  <div>
+                    <p className="font-bold text-xs">{acc.name} <span className="text-[10px] opacity-60">({acc.type || "Cash"})</span></p>
+                    <p className="text-[10px] opacity-60">Initial: Rp {Number(acc.initial_balance).toLocaleString("id-ID")}</p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <p className="font-extrabold text-xs">{hideBalance ? "Rp ••••••" : `Rp ${acc.currentBalance.toLocaleString("id-ID")}`}</p>
+                    <button
+                      type="button"
+                      onClick={(e) => { e.stopPropagation(); setShowAccountsModal(false); setEditingAcc(acc); setEditAccInit(Number(acc.initial_balance).toLocaleString("id-ID")); }}
+                      className="p-1.5 rounded-lg bg-neutral-500/15 hover:text-emerald-500"
+                      title="Edit Initial Balance"
+                    >
+                      <Pencil size={12} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => { e.stopPropagation(); void deleteAccount(acc.id); }}
+                      className="p-1.5 rounded-lg bg-rose-500/15 text-rose-500 font-bold text-xs leading-none"
+                      title="Delete Account"
+                    >
+                      ×
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => { setShowAccountsModal(false); setShowAddAcc(true); setShowTransfer(false); }}
+              className="w-full bg-emerald-600 text-white py-2.5 rounded-2xl text-xs font-bold flex items-center justify-center gap-1"
+            >
+              <Plus size={14} /> Add New Account
+            </button>
+          </div>
         </div>
       )}
 

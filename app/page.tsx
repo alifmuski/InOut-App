@@ -82,6 +82,9 @@ export default function Home() {
   const [selectedAccIdx, setSelectedAccIdx] = useState<number>(-1);
   const [selectedGoal, setSelectedGoal] = useState<Goal | null>(null);
   const [aiReply, setAiReply] = useState<string>("");
+  const [aiUserPrompt, setAiUserPrompt] = useState<string>("");
+  const [aiPreview, setAiPreview] = useState<{ type: "expense" | "income"; amount: number; category: string; account: string; note: string } | null>(null);
+  const [isEditingPreview, setIsEditingPreview] = useState(false);
   const [listening, setListening] = useState(false);
   const [appPin, setAppPin] = useState<string>("");
   const [isLocked, setIsLocked] = useState(false);
@@ -226,9 +229,11 @@ export default function Home() {
 
   const handleSend = async (e?: React.FormEvent, customMsg?: string, imgBase64?: string, mime?: string) => {
     if (e) e.preventDefault();
+    if (aiPreview) return;
     const textToSend = customMsg !== undefined ? customMsg : input;
     if ((!textToSend.trim() && !imgBase64) || loading) return;
     setLoading(true);
+    setAiUserPrompt(imgBase64 ? "📷 Scan struk belanja" : textToSend);
     const { data: { session } } = await supabase.auth.getSession();
     const res = await fetch("/api/chat", {
       method: "POST",
@@ -237,11 +242,33 @@ export default function Home() {
     });
     if (res.ok) {
       const data = await res.json();
-      if (data.reply) setAiReply(data.reply);
-      if (!imgBase64) setInput(""); setShowAddTx(false);
-      await loadAll();
+      if (data.action === "preview" && data.preview) {
+        setAiPreview(data.preview);
+        setIsEditingPreview(false);
+        setAiReply("");
+      } else if (data.reply) {
+        setAiReply(data.reply);
+      }
+      if (!imgBase64) setInput("");
     }
     setLoading(false);
+  };
+
+  const confirmSaveAiPreview = async () => {
+    if (!aiPreview || aiPreview.amount <= 0) return;
+    const { error } = await supabase.from("transactions").insert({
+      type: aiPreview.type,
+      amount: Math.round(Number(aiPreview.amount)),
+      category: aiPreview.category || "Others",
+      account: aiPreview.account || "Cash",
+      note: aiPreview.note || "Transaction",
+    });
+    if (error) { alert(error.message); return; }
+    setAiPreview(null);
+    setAiUserPrompt("");
+    setIsEditingPreview(false);
+    setShowAddTx(false);
+    await loadAll();
   };
 
   const handleReceiptUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1097,18 +1124,85 @@ export default function Home() {
               </div>
             )}
 
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               <p className="text-[11px] font-bold text-neutral-400">AI Quick Input / Voice / Scan Receipt</p>
-              <form onSubmit={(e) => handleSend(e)} className="p-1.5 rounded-full bg-neutral-500/10 flex items-center gap-1.5">
-                <label className="p-2.5 rounded-full bg-white text-[#1D1E20] border border-neutral-200 cursor-pointer shrink-0 shadow-xs flex items-center justify-center" title="Scan Receipt">
+
+              {aiPreview && (
+                <div className="space-y-2.5">
+                  {aiUserPrompt && (
+                    <div className="flex justify-end">
+                      <span className="bg-emerald-600 text-white text-xs font-semibold px-3.5 py-2 rounded-2xl rounded-br-xs max-w-[85%]">
+                        {aiUserPrompt}
+                      </span>
+                    </div>
+                  )}
+
+                  <div className="p-3.5 rounded-2xl bg-neutral-500/5 border border-neutral-500/15 space-y-3">
+                    <p className="text-xs text-neutral-500 dark:text-neutral-300 font-medium">
+                      Ditemukan 1 transaksi. Silakan review dan konfirmasi.
+                    </p>
+
+                    <div className={`p-3.5 rounded-2xl border space-y-2.5 ${cardBg}`}>
+                      <div className="flex justify-between items-center border-b border-neutral-500/10 pb-2">
+                        <span className={`text-[11px] font-extrabold tracking-wide ${aiPreview.type === "expense" ? "text-rose-500" : "text-emerald-600"}`}>
+                          {aiPreview.type === "expense" ? "↓ PENGELUARAN" : "↑ PEMASUKAN"}
+                        </span>
+                        <span className={`text-sm font-extrabold ${aiPreview.type === "expense" ? "text-rose-500" : "text-emerald-600"}`}>
+                          Rp {Number(aiPreview.amount).toLocaleString("id-ID")}
+                        </span>
+                      </div>
+
+                      {!isEditingPreview ? (
+                        <div className="space-y-1.5 text-xs">
+                          <div className="flex justify-between"><span className="text-neutral-400">Deskripsi</span><span className="font-bold text-right">{aiPreview.note}</span></div>
+                          <div className="flex justify-between"><span className="text-neutral-400">Dari / Akun</span><span className="font-bold">{aiPreview.account}</span></div>
+                          <div className="flex justify-between"><span className="text-neutral-400">Kategori</span><span className="font-bold">{aiPreview.category}</span></div>
+                        </div>
+                      ) : (
+                        <div className="space-y-2 pt-1">
+                          <div className="grid grid-cols-2 gap-1.5">
+                            <button type="button" onClick={() => setAiPreview({ ...aiPreview, type: "expense" })} className={`py-1.5 rounded-lg text-[11px] font-bold ${aiPreview.type === "expense" ? "bg-rose-500 text-white" : "bg-neutral-500/10"}`}>Pengeluaran</button>
+                            <button type="button" onClick={() => setAiPreview({ ...aiPreview, type: "income" })} className={`py-1.5 rounded-lg text-[11px] font-bold ${aiPreview.type === "income" ? "bg-emerald-600 text-white" : "bg-neutral-500/10"}`}>Pemasukan</button>
+                          </div>
+                          <input type="text" value={aiPreview.note} onChange={(e) => setAiPreview({ ...aiPreview, note: e.target.value })} placeholder="Deskripsi" className="w-full px-3 py-1.5 rounded-lg bg-neutral-500/10 text-xs font-bold" />
+                          <input type="text" inputMode="numeric" value={Number(aiPreview.amount).toLocaleString("id-ID")} onChange={(e) => setAiPreview({ ...aiPreview, amount: parseNumber(e.target.value) })} placeholder="Nominal Rp" className="w-full px-3 py-1.5 rounded-lg bg-neutral-500/10 text-xs font-bold" />
+                          <div className="grid grid-cols-2 gap-1.5">
+                            <select value={aiPreview.account} onChange={(e) => setAiPreview({ ...aiPreview, account: e.target.value })} className="px-2.5 py-1.5 rounded-lg bg-neutral-500/10 text-xs font-bold">
+                              {[aiPreview.account, "Cash", ...accounts.map((a) => a.name)].filter((v, i, a) => v && a.indexOf(v) === i).map((acc) => (<option key={acc} value={acc}>{acc}</option>))}
+                            </select>
+                            <select value={aiPreview.category} onChange={(e) => setAiPreview({ ...aiPreview, category: e.target.value })} className="px-2.5 py-1.5 rounded-lg bg-neutral-500/10 text-xs font-bold">
+                              {[aiPreview.category, ...BUDGET_CATEGORIES, "Salary", "Investment"].filter((v, i, a) => v && a.indexOf(v) === i).map((c) => (<option key={c} value={c}>{c}</option>))}
+                            </select>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-2 pt-0.5">
+                      <button type="button" onClick={() => { setAiPreview(null); setAiUserPrompt(""); setIsEditingPreview(false); }} className={`px-3 py-2 rounded-full border text-xs font-bold flex items-center gap-1 ${cardBg}`}>
+                        <X size={13} /> Batal
+                      </button>
+                      <button type="button" onClick={() => setIsEditingPreview(!isEditingPreview)} className={`px-3 py-2 rounded-full border text-xs font-bold flex items-center gap-1 ${cardBg}`}>
+                        <Pencil size={12} /> {isEditingPreview ? "Selesai" : "Ubah"}
+                      </button>
+                      <button type="button" onClick={confirmSaveAiPreview} className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2 px-3 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs">
+                        ✓ Simpan Transaksi
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <form onSubmit={(e) => handleSend(e)} className={`p-1.5 rounded-full bg-neutral-500/10 flex items-center gap-1.5 ${aiPreview ? "opacity-50" : ""}`}>
+                <label className={`p-2.5 rounded-full bg-white text-[#1D1E20] border border-neutral-200 shrink-0 shadow-xs flex items-center justify-center ${aiPreview ? "pointer-events-none" : "cursor-pointer"}`} title="Scan Receipt">
                   <Camera size={16} className="text-[#1D1E20]" />
-                  <input type="file" accept="image/*" capture="environment" onChange={handleReceiptUpload} className="hidden" />
+                  <input type="file" accept="image/*" capture="environment" disabled={!!aiPreview} onChange={handleReceiptUpload} className="hidden" />
                 </label>
-                <button type="button" onClick={startVoiceInput} className={`p-2.5 rounded-full shrink-0 shadow-xs border flex items-center justify-center ${listening ? "bg-rose-500 text-white border-rose-500 animate-pulse" : "bg-white text-[#1D1E20] border-neutral-200"}`} title="Voice">
+                <button type="button" disabled={!!aiPreview} onClick={startVoiceInput} className={`p-2.5 rounded-full shrink-0 shadow-xs border flex items-center justify-center ${listening ? "bg-rose-500 text-white border-rose-500 animate-pulse" : "bg-white text-[#1D1E20] border-neutral-200"}`} title="Voice">
                   <Mic size={16} className={listening ? "text-white" : "text-[#1D1E20]"} />
                 </button>
-                <input type="text" value={input} onChange={(e) => setInput(e.target.value)} placeholder={loading ? "Processing..." : listening ? "Listening..." : "e.g. Coffee 25k via GoPay..."} disabled={loading} className="flex-1 bg-transparent px-2 py-1.5 text-xs focus:outline-none min-w-0" />
-                <button type="submit" disabled={loading} className="bg-[#1D1E20] text-white p-2 rounded-full shrink-0"><Send size={14} /></button>
+                <input type="text" value={input} onChange={(e) => setInput(e.target.value)} placeholder={aiPreview ? "Selesaikan preview transaksi sebelumnya dulu..." : loading ? "Processing..." : listening ? "Listening..." : "e.g. Coffee 25k via GoPay..."} disabled={loading || !!aiPreview} className="flex-1 bg-transparent px-2 py-1.5 text-xs focus:outline-none min-w-0" />
+                <button type="submit" disabled={loading || !!aiPreview} className="bg-emerald-600 text-white p-2 rounded-full shrink-0 disabled:opacity-40"><Send size={14} /></button>
               </form>
             </div>
 

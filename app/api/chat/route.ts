@@ -55,16 +55,20 @@ Decide the user intent:
     const parsed = JSON.parse(raw);
 
     if (parsed.action === "record" && parsed.amount > 0) {
-      await supabase.from("transactions").insert({
-        type: parsed.type || "expense",
-        amount: Number(parsed.amount),
-        category: parsed.category || "Others",
-        account: parsed.account || "Cash",
-        note: parsed.note || message || "Receipt scan",
+      return NextResponse.json({
+        action: "preview",
+        preview: {
+          type: parsed.type === "income" ? "income" : "expense",
+          amount: Math.round(Number(parsed.amount)),
+          category: parsed.category || "Others",
+          account: parsed.account || "Cash",
+          note: parsed.note || message || "Receipt scan",
+        },
+        reply: "Ditemukan 1 transaksi. Silakan review dan konfirmasi.",
       });
     }
 
-    return NextResponse.json({ reply: parsed.reply || "Berhasil diproses!" });
+    return NextResponse.json({ action: "chat", reply: parsed.reply || "Berhasil diproses!" });
   } catch (err: any) {
     return NextResponse.json({ error: err.message || "Error" }, { status: 500 });
   }

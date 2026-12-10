@@ -281,14 +281,24 @@ export default function Home() {
     const d = new Date();
     d.setDate(d.getDate() - (6 - i));
     const key = d.toISOString().slice(0, 10);
-    const label = d.toLocaleDateString("id-ID", { weekday: "short" });
-    const fullDay = d.toLocaleDateString("id-ID", { weekday: "long" });
+    const label = d.toLocaleDateString("en-US", { weekday: "short" });
+    const fullDay = d.toLocaleDateString("en-US", { weekday: "long" });
     const sum = transactions.filter((t) => t.type === "expense" && t.created_at?.startsWith(key)).reduce((a, b) => a + Number(b.amount), 0);
     return { key, label, fullDay, sum, isToday: i === 6 };
   });
   const total7Days = last7Days.reduce((a, b) => a + b.sum, 0);
   const max7Days = Math.max(...last7Days.map((d) => d.sum), 1);
   const highest7Day = last7Days.reduce((best, cur) => (cur.sum > best.sum ? cur : best), last7Days[0]);
+
+  const monthNet = thisMonthInc - thisMonthExp;
+  const savingsRate = thisMonthInc > 0 ? Math.round((monthNet / thisMonthInc) * 100) : (thisMonthExp > 0 ? -100 : 0);
+  const healthStatus = thisMonthInc === 0 && thisMonthExp === 0
+    ? { label: "No Activity", badge: "bg-neutral-500/10 text-neutral-400", bar: "bg-neutral-400", width: 0, desc: "Record income & expenses to track health" }
+    : savingsRate >= 20
+      ? { label: "Healthy", badge: "bg-emerald-500/15 text-emerald-600", bar: "bg-emerald-500", width: Math.min(savingsRate, 100), desc: `Saving ${savingsRate}% of monthly income` }
+      : savingsRate >= 0
+        ? { label: "Tight", badge: "bg-amber-500/15 text-amber-600", bar: "bg-amber-500", width: Math.max(savingsRate, 12), desc: `Only ${savingsRate}% left (target ≥ 20%)` }
+        : { label: "Deficit", badge: "bg-rose-500/15 text-rose-500", bar: "bg-rose-500", width: 100, desc: "Monthly expenses exceed income" };
   const filteredTx = transactions.filter((t) => (t.note?.toLowerCase().includes(search.toLowerCase()) || t.category?.toLowerCase().includes(search.toLowerCase())) && (filterType === "all" || t.type === filterType));
   const bgMain = darkMode ? "bg-[#121316] text-neutral-100" : "bg-[#F6F7F9] text-[#1D1E20]";
   const cardBg = darkMode ? "bg-[#1C1E22] border-neutral-800" : "bg-white border-transparent shadow-xs";
@@ -436,12 +446,27 @@ export default function Home() {
               ))}
             </div>
 
+            <div className={`p-4 rounded-[28px] border space-y-2.5 ${cardBg}`}>
+              <div className="flex justify-between items-center">
+                <div>
+                  <h3 className="font-extrabold text-sm">Cashflow Health</h3>
+                  <p className="text-[11px] text-neutral-400 mt-0.5">{healthStatus.desc}</p>
+                </div>
+                <span className={`px-3 py-1 rounded-full text-xs font-extrabold ${healthStatus.badge}`}>
+                  {healthStatus.label}
+                </span>
+              </div>
+              <div className="w-full h-2 bg-neutral-500/10 rounded-full overflow-hidden">
+                <div className={`h-full rounded-full transition-all ${healthStatus.bar}`} style={{ width: `${healthStatus.width}%` }} />
+              </div>
+            </div>
+
             <div className={`p-5 rounded-[28px] border space-y-4 ${cardBg}`}>
               <div className="flex justify-between items-start">
                 <div>
-                  <h3 className="font-extrabold text-sm">Pengeluaran 7 hari</h3>
+                  <h3 className="font-extrabold text-sm">7-Day Spending</h3>
                   <p className="text-[11px] text-neutral-400 mt-0.5">
-                    Paling tinggi: {total7Days > 0 ? highest7Day.fullDay : "-"}
+                    Highest: {total7Days > 0 ? highest7Day.fullDay : "-"}
                   </p>
                 </div>
                 <div className="text-right">

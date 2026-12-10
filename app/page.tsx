@@ -1,21 +1,18 @@
 "use client";
 import { useState, useEffect } from "react";
 import { createClient, User } from "@supabase/supabase-js";
-import {
-  Send, Trash2, Plus, LogOut, Search, Sun, Moon, Target,
-  LayoutGrid, Receipt, PieChart, BarChart3, ArrowDownLeft, ArrowUpRight, Wallet
-} from "lucide-react";
+import { Send, Trash2, Plus, LogOut, Search, Sun, Moon, Target, LayoutGrid, Receipt, BarChart3 } from "lucide-react";
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-);
-
-type ScreenType = "dashboard" | "history" | "budget_goals" | "analytics";
+const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
+type TabType = "dashboard" | "history" | "goals" | "analytics";
 interface Transaction { id: string; type: "income" | "expense"; amount: number; category: string; account?: string; note: string; created_at: string; }
 interface Account { id: string; name: string; type?: string; initial_balance: number; }
 interface Budget { id: string; category: string; limit_amount: number; }
 interface Goal { id: string; title: string; target_amount: number; saved_amount: number; }
+
+const BUDGET_CATEGORIES = ["Food & Drink", "Transport", "Shopping", "Bills & Utilities", "Entertainment", "Health", "Education", "Others"];
+const formatThousand = (val: string) => { const d = val.replace(/\D/g, ""); return d ? Number(d).toLocaleString("id-ID") : ""; };
+const parseNumber = (val: string) => Number(val.replace(/\D/g, "")) || 0;
 
 export default function Home() {
   const [user, setUser] = useState<User | null>(null);
@@ -24,51 +21,37 @@ export default function Home() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [authError, setAuthError] = useState("");
-
-  const [screen, setScreen] = useState<ScreenType>("dashboard");
+  const [tab, setTab] = useState<TabType>("dashboard");
   const [darkMode, setDarkMode] = useState(false);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [budgets, setBudgets] = useState<Budget[]>([]);
   const [goals, setGoals] = useState<Goal[]>([]);
   const [selectedAccIdx, setSelectedAccIdx] = useState<number>(-1);
-
   const [input, setInput] = useState("");
   const [search, setSearch] = useState("");
   const [filterType, setFilterType] = useState("all");
   const [loading, setLoading] = useState(false);
-
   const [showAddAcc, setShowAddAcc] = useState(false);
   const [accName, setAccName] = useState("");
   const [accType, setAccType] = useState("Bank");
   const [accInit, setAccInit] = useState("");
-
   const [showAddGoal, setShowAddGoal] = useState(false);
   const [gTitle, setGTitle] = useState("");
   const [gTarget, setGTarget] = useState("");
+  const [goalError, setGoalError] = useState("");
   const [depositMap, setDepositMap] = useState<Record<string, string>>({});
-
-  const [bCat, setBCat] = useState("");
+  const [bCat, setBCat] = useState(BUDGET_CATEGORIES[0]);
   const [bLimit, setBLimit] = useState("");
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null); setAuthChecking(false);
-      if (session?.user) void loadAll();
-    });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, session) => {
-      setUser(session?.user ?? null);
-      if (session?.user) void loadAll();
-    });
+    supabase.auth.getSession().then(({ data: { session } }) => { setUser(session?.user ?? null); setAuthChecking(false); if (session?.user) void loadAll(); });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, session) => { setUser(session?.user ?? null); if (session?.user) void loadAll(); });
     return () => subscription.unsubscribe();
   }, []);
 
-  const [tab, setTab] = useState<"dashboard" | "history" | "goals" | "analytics">("dashboard");
-  const [depositAmt, setDepositAmt] = useState("");
-
   const handleAuth = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setAuthError("");
+    e.preventDefault(); setAuthError("");
     const { error } = isSignUp ? await supabase.auth.signUp({ email, password }) : await supabase.auth.signInWithPassword({ email, password });
     if (error) setAuthError(error.message);
   };
@@ -87,45 +70,43 @@ export default function Home() {
   };
 
   const handleSend = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!input.trim() || loading) return;
-    setLoading(true);
+    e.preventDefault(); if (!input.trim() || loading) return; setLoading(true);
     const { data: { session } } = await supabase.auth.getSession();
-    const res = await fetch("/api/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${session?.access_token}` },
-      body: JSON.stringify({ message: input }),
-    });
+    const res = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${session?.access_token}` }, body: JSON.stringify({ message: input }) });
     if (res.ok) { setInput(""); await loadAll(); }
     setLoading(false);
   };
+
   const addAccount = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!accName) return;
-    await supabase.from("accounts").insert({ name: accName, type: accType, initial_balance: Number(accInit) || 0 });
+    e.preventDefault(); if (!accName) return;
+    await supabase.from("accounts").insert({ name: accName, type: accType, initial_balance: parseNumber(accInit) });
     setAccName(""); setAccInit(""); setShowAddAcc(false); await loadAll();
   };
+  const deleteAccount = async (id: string) => { await supabase.from("accounts").delete().eq("id", id); setSelectedAccIdx(-1); await loadAll(); };
   const deleteTx = async (id: string) => { await supabase.from("transactions").delete().eq("id", id); await loadAll(); };
   const addGoal = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!gTitle || !gTarget) return;
-    await supabase.from("goals").insert({ title: gTitle, target_amount: Number(gTarget), saved_amount: 0 });
+    e.preventDefault(); setGoalError("");
+    const target = parseNumber(gTarget);
+    if (!gTitle || target <= 0) return;
+    const { error } = await supabase.from("goals").insert({ title: gTitle, target_amount: target, saved_amount: 0 });
+    if (error) { setGoalError(error.message); return; }
     setGTitle(""); setGTarget(""); setShowAddGoal(false); await loadAll();
   };
   const deleteGoal = async (id: string) => { await supabase.from("goals").delete().eq("id", id); await loadAll(); };
   const addBudget = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!bCat || !bLimit) return;
-    await supabase.from("budgets").insert({ category: bCat, limit_amount: Number(bLimit) });
-    setBCat(""); setBLimit(""); await loadAll();
+    e.preventDefault(); const limit = parseNumber(bLimit);
+    if (!bCat || limit <= 0) return;
+    await supabase.from("budgets").insert({ category: bCat, limit_amount: limit });
+    setBLimit(""); await loadAll();
   };
+  const deleteBudget = async (id: string) => { await supabase.from("budgets").delete().eq("id", id); await loadAll(); };
 
   if (authChecking) return <div className="min-h-screen flex items-center justify-center bg-[#F6F7F9] font-bold">Loading InOut...</div>;
   if (!user) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#F6F7F9] p-5 text-[#1D1E20]">
         <form onSubmit={handleAuth} className="w-full max-w-sm bg-white p-7 rounded-[32px] shadow-xl space-y-4">
-          <div className="text-center space-y-1"><img src="/icon-512.png" alt="InOut" className="w-12 h-12 rounded-2xl mx-auto" /><h1 className="text-xl font-extrabold">InOut Finance</h1></div>
+          <div className="text-center space-y-1"><img src="/icon-512.png" alt="InOut" className="w-12 h-12 rounded-2xl mx-auto" /><h1 className="text-xl font-extrabold">InOut</h1></div>
           {authError && <p className="text-xs bg-rose-50 text-rose-600 p-2.5 rounded-xl text-center">{authError}</p>}
           <input type="email" required placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full px-4 py-3 rounded-2xl bg-[#F6F7F9] text-sm" />
           <input type="password" required placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full px-4 py-3 rounded-2xl bg-[#F6F7F9] text-sm" />
@@ -164,14 +145,12 @@ export default function Home() {
   const bgMain = darkMode ? "bg-[#121316] text-neutral-100" : "bg-[#F6F7F9] text-[#1D1E20]";
   const cardBg = darkMode ? "bg-[#1C1E22] border-neutral-800" : "bg-white border-transparent shadow-xs";
   const userName = user.email?.split("@")[0] || "User";
+
   return (
     <div className={`min-h-screen w-full pb-36 transition-colors ${bgMain}`}>
       <div className="max-w-lg mx-auto px-5 pt-6 space-y-5">
         <div className="flex justify-between items-center">
-          <div>
-            <p className="text-[11px] text-neutral-400 font-medium">InOut Finance</p>
-            <h1 className="text-xl font-extrabold tracking-tight capitalize">Hi, {userName}</h1>
-          </div>
+          <div><p className="text-[11px] text-neutral-400 font-bold">InOut</p><h1 className="text-xl font-extrabold tracking-tight capitalize">Hi, {userName}</h1></div>
           <div className="flex items-center gap-2">
             <button onClick={() => setDarkMode(!darkMode)} className={`p-2.5 rounded-full border ${cardBg}`}>{darkMode ? <Sun size={16} /> : <Moon size={16} />}</button>
             <button onClick={() => supabase.auth.signOut()} className={`p-2.5 rounded-full border ${cardBg}`}><LogOut size={16} /></button>
@@ -193,11 +172,11 @@ export default function Home() {
             </div>
 
             {showAddAcc && (
-              <form onSubmit={addAccount} className={`p-4 rounded-3xl border space-y-2 ${cardBg}`}>
+              <form onSubmit={addAccount} className={`p-4 rounded-3xl border space-y-2.5 ${cardBg}`}>
                 <div className="grid grid-cols-3 gap-2">
                   <input type="text" required placeholder="BCA / GoPay" value={accName} onChange={(e) => setAccName(e.target.value)} className="px-3 py-2 rounded-xl bg-neutral-500/10 text-xs" />
                   <select value={accType} onChange={(e) => setAccType(e.target.value)} className="px-3 py-2 rounded-xl bg-neutral-500/10 text-xs"><option value="Bank">Bank</option><option value="E-Wallet">E-Wallet</option><option value="Cash">Cash</option></select>
-                  <input type="number" placeholder="Initial Rp" value={accInit} onChange={(e) => setAccInit(e.target.value)} className="px-3 py-2 rounded-xl bg-neutral-500/10 text-xs" />
+                  <input type="text" inputMode="numeric" placeholder="Initial Rp" value={accInit} onChange={(e) => setAccInit(formatThousand(e.target.value))} className="px-3 py-2 rounded-xl bg-neutral-500/10 text-xs" />
                 </div>
                 <button type="submit" className="w-full bg-[#1D1E20] text-white py-2 rounded-xl text-xs font-bold">Save Account</button>
               </form>
@@ -206,28 +185,20 @@ export default function Home() {
             <div className="flex gap-2 overflow-x-auto pb-1">
               <button onClick={() => setSelectedAccIdx(-1)} className={`px-3.5 py-2 rounded-2xl text-xs font-bold shrink-0 border ${selectedAccIdx === -1 ? "bg-[#1D1E20] text-white" : cardBg}`}>All Accounts</button>
               {accountBalances.map((acc, idx) => (
-                <button key={acc.id} onClick={() => setSelectedAccIdx(idx)} className={`px-3.5 py-2 rounded-2xl text-xs font-bold shrink-0 border flex items-center gap-2 ${selectedAccIdx === idx ? "bg-[#1D1E20] text-white" : cardBg}`}>
-                  <span>{acc.name}: Rp {acc.currentBalance.toLocaleString("id-ID")}</span>
-                </button>
+                <div key={acc.id} className={`px-3.5 py-2 rounded-2xl text-xs font-bold shrink-0 border flex items-center gap-2 ${selectedAccIdx === idx ? "bg-[#1D1E20] text-white" : cardBg}`}>
+                  <button type="button" onClick={() => setSelectedAccIdx(idx)}>{acc.name}: Rp {acc.currentBalance.toLocaleString("id-ID")}</button>
+                  <button type="button" onClick={() => deleteAccount(acc.id)} className="text-rose-400 hover:text-rose-600 ml-1" title="Delete Account">×</button>
+                </div>
               ))}
             </div>
+
             <div className="grid grid-cols-2 gap-3">
-              <div onClick={() => setTab("goals")} className={`p-4 rounded-3xl border cursor-pointer ${cardBg}`}>
-                <p className="text-[11px] text-neutral-400 font-semibold">Active Goals</p>
-                <p className="text-lg font-extrabold mt-1">{goals.length} Goals</p>
-              </div>
-              <div onClick={() => setTab("analytics")} className={`p-4 rounded-3xl border cursor-pointer ${cardBg}`}>
-                <p className="text-[11px] text-neutral-400 font-semibold">This Month Out</p>
-                <p className="text-sm font-extrabold mt-1 text-rose-500">Rp {thisMonthExp.toLocaleString("id-ID")}</p>
-              </div>
+              <div onClick={() => setTab("goals")} className={`p-4 rounded-3xl border cursor-pointer ${cardBg}`}><p className="text-[11px] text-neutral-400 font-semibold">Active Goals</p><p className="text-lg font-extrabold mt-1">{goals.length} Goals</p></div>
+              <div onClick={() => setTab("analytics")} className={`p-4 rounded-3xl border cursor-pointer ${cardBg}`}><p className="text-[11px] text-neutral-400 font-semibold">This Month Out</p><p className="text-sm font-extrabold mt-1 text-rose-500">Rp {thisMonthExp.toLocaleString("id-ID")}</p></div>
             </div>
 
             <div className="space-y-2.5">
-              <div className="flex justify-between items-center">
-                <h3 className="font-bold text-sm">Recent Activity</h3>
-                <button onClick={() => setTab("history")} className="text-xs text-neutral-400 font-semibold">See All</button>
-              </div>
-              {transactions.length === 0 && <p className="text-xs text-neutral-400">No transactions yet. Type below to record!</p>}
+              <div className="flex justify-between items-center"><h3 className="font-bold text-sm">Recent Activity</h3><button onClick={() => setTab("history")} className="text-xs text-neutral-400 font-semibold">See All</button></div>
               {transactions.slice(0, 4).map((t) => (
                 <div key={t.id} className={`p-3.5 rounded-2xl border flex justify-between items-center ${cardBg}`}>
                   <div><p className="font-bold text-sm">{t.note}</p><p className="text-[11px] text-neutral-400">{t.category} • {t.account || "Cash"}</p></div>
@@ -242,54 +213,46 @@ export default function Home() {
           <div className="space-y-3">
             <h2 className="font-extrabold text-base">Transaction History</h2>
             <div className="flex gap-2">
-              <div className={`flex-1 flex items-center gap-2 px-3.5 py-2.5 rounded-full border ${cardBg}`}>
-                <Search size={14} className="text-neutral-400" />
-                <input type="text" placeholder="Search..." value={search} onChange={(e) => setSearch(e.target.value)} className="bg-transparent text-xs w-full focus:outline-none" />
-              </div>
-              <select value={filterType} onChange={(e) => setFilterType(e.target.value)} className={`px-3.5 py-2.5 rounded-full border text-xs font-bold ${cardBg}`}>
-                <option value="all">All</option><option value="income">Income</option><option value="expense">Expense</option>
-              </select>
+              <div className={`flex-1 flex items-center gap-2 px-3.5 py-2.5 rounded-full border ${cardBg}`}><Search size={14} className="text-neutral-400" /><input type="text" placeholder="Search..." value={search} onChange={(e) => setSearch(e.target.value)} className="bg-transparent text-xs w-full focus:outline-none" /></div>
+              <select value={filterType} onChange={(e) => setFilterType(e.target.value)} className={`px-3.5 py-2.5 rounded-full border text-xs font-bold ${cardBg}`}><option value="all">All</option><option value="income">Income</option><option value="expense">Expense</option></select>
             </div>
-            {filteredTx.length === 0 && <p className="text-xs text-neutral-400 text-center py-6">No matching transactions.</p>}
             {filteredTx.map((t) => (
               <div key={t.id} className={`p-3.5 rounded-2xl border flex justify-between items-center ${cardBg}`}>
                 <div><p className="font-bold text-sm">{t.note}</p><p className="text-[11px] text-neutral-400">{t.category} • {t.account || "Cash"} • {new Date(t.created_at).toLocaleDateString("en-GB")}</p></div>
-                <div className="flex items-center gap-2.5">
-                  <p className={`font-extrabold text-sm ${t.type === "income" ? "text-emerald-500" : ""}`}>{t.type === "income" ? "+" : "-"}Rp {Number(t.amount).toLocaleString("id-ID")}</p>
-                  <button onClick={() => deleteTx(t.id)} className="text-neutral-300 hover:text-rose-500"><Trash2 size={14} /></button>
-                </div>
+                <div className="flex items-center gap-2.5"><p className={`font-extrabold text-sm ${t.type === "income" ? "text-emerald-500" : ""}`}>{t.type === "income" ? "+" : "-"}Rp {Number(t.amount).toLocaleString("id-ID")}</p><button onClick={() => deleteTx(t.id)} className="text-neutral-300 hover:text-rose-500"><Trash2 size={14} /></button></div>
               </div>
             ))}
           </div>
         )}
+
         {tab === "goals" && (
           <div className="space-y-5">
             <div className="flex justify-between items-center">
               <h2 className="font-extrabold text-base">Budgets & Goals</h2>
               <button onClick={() => setShowAddGoal(!showAddGoal)} className="bg-[#1D1E20] text-white px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1"><Plus size={14} /> Add Goal</button>
             </div>
-
+            {goalError && <p className="text-xs bg-rose-50 text-rose-600 p-3 rounded-2xl">{goalError}</p>}
             {showAddGoal && (
               <form onSubmit={addGoal} className={`p-4 rounded-3xl border space-y-2.5 ${cardBg}`}>
                 <input type="text" required placeholder="Goal Title (e.g. New Laptop, Trip)" value={gTitle} onChange={(e) => setGTitle(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs" />
-                <input type="number" required placeholder="Target Amount Rp" value={gTarget} onChange={(e) => setGTarget(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs" />
+                <input type="text" inputMode="numeric" required placeholder="Target Rp (e.g. 10.000.000)" value={gTarget} onChange={(e) => setGTarget(formatThousand(e.target.value))} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs" />
                 <button type="submit" className="w-full bg-[#1D1E20] text-white py-2.5 rounded-xl text-xs font-bold">Create Goal</button>
               </form>
             )}
-
             <div className="space-y-3">
               {goals.map((g) => {
                 const pct = Math.min(Math.round((Number(g.saved_amount) / Number(g.target_amount)) * 100), 100);
+                const depVal = depositMap[g.id] || "";
                 return (
                   <div key={g.id} className={`p-4 rounded-3xl border space-y-2.5 ${cardBg}`}>
                     <div className="flex justify-between items-center">
-                      <div><p className="font-bold text-sm">{g.title}</p><p className="text-[11px] text-neutral-400">Rp {Number(g.saved_amount).toLocaleString("id-ID")} / Rp {Number(g.target_amount).toLocaleString("id-ID")}</p></div>
+                      <div><p className="font-bold text-sm">{g.title}</p><p className="text-[11px] text-neutral-400">Rp {Number(g.saved_amount).toLocaleString("id-ID")} / Rp {Number(g.target_amount).toLocaleString("id-ID")} ({pct}%)</p></div>
                       <button onClick={() => deleteGoal(g.id)} className="text-neutral-300 hover:text-rose-500"><Trash2 size={14} /></button>
                     </div>
                     <div className="w-full h-2 bg-neutral-500/10 rounded-full overflow-hidden"><div className="h-full bg-[#1D1E20] dark:bg-white rounded-full" style={{ width: `${pct}%` }} /></div>
                     <div className="flex gap-2 pt-1">
-                      <input type="number" placeholder="Add savings Rp..." value={depositAmt} onChange={(e) => setDepositAmt(e.target.value)} className="flex-1 px-3 py-1.5 rounded-xl bg-neutral-500/10 text-xs" />
-                      <button type="button" onClick={async () => { if (!depositAmt) return; await supabase.from("goals").update({ saved_amount: Number(g.saved_amount) + Number(depositAmt) }).eq("id", g.id); setDepositAmt(""); await loadAll(); }} className="bg-[#1D1E20] text-white px-3 py-1.5 rounded-xl text-xs font-bold">+ Save</button>
+                      <input type="text" inputMode="numeric" placeholder="Add savings Rp..." value={depVal} onChange={(e) => setDepositMap({ ...depositMap, [g.id]: formatThousand(e.target.value) })} className="flex-1 px-3 py-1.5 rounded-xl bg-neutral-500/10 text-xs" />
+                      <button type="button" onClick={async () => { const add = parseNumber(depVal); if (add <= 0) return; await supabase.from("goals").update({ saved_amount: Number(g.saved_amount) + add }).eq("id", g.id); setDepositMap({ ...depositMap, [g.id]: "" }); await loadAll(); }} className="bg-[#1D1E20] text-white px-3 py-1.5 rounded-xl text-xs font-bold">+ Save</button>
                     </div>
                   </div>
                 );
@@ -299,8 +262,8 @@ export default function Home() {
             <form onSubmit={addBudget} className={`p-4 rounded-3xl border space-y-2.5 ${cardBg}`}>
               <h3 className="font-bold text-xs">Monthly Category Budget</h3>
               <div className="grid grid-cols-3 gap-2">
-                <input type="text" placeholder="Category" value={bCat} onChange={(e) => setBCat(e.target.value)} className="px-3 py-2 rounded-xl bg-neutral-500/10 text-xs" />
-                <input type="number" placeholder="Limit Rp" value={bLimit} onChange={(e) => setBLimit(e.target.value)} className="px-3 py-2 rounded-xl bg-neutral-500/10 text-xs" />
+                <select value={bCat} onChange={(e) => setBCat(e.target.value)} className="px-3 py-2 rounded-xl bg-neutral-500/10 text-xs">{BUDGET_CATEGORIES.map((c) => (<option key={c} value={c}>{c}</option>))}</select>
+                <input type="text" inputMode="numeric" placeholder="Limit Rp" value={bLimit} onChange={(e) => setBLimit(formatThousand(e.target.value))} className="px-3 py-2 rounded-xl bg-neutral-500/10 text-xs" />
                 <button type="submit" className="bg-[#1D1E20] text-white rounded-xl py-2 text-xs font-bold">Set</button>
               </div>
             </form>
@@ -308,8 +271,11 @@ export default function Home() {
               const used = transactions.filter((t) => t.type === "expense" && t.category?.toLowerCase() === b.category.toLowerCase()).reduce((a, c) => a + Number(c.amount), 0);
               const pct = Math.min((used / Number(b.limit_amount)) * 100, 100);
               return (
-                <div key={b.id} className={`p-4 rounded-2xl border ${cardBg}`}>
-                  <div className="flex justify-between text-xs font-bold mb-1.5"><span>{b.category}</span><span>Rp {used.toLocaleString("id-ID")} / Rp {Number(b.limit_amount).toLocaleString("id-ID")}</span></div>
+                <div key={b.id} className={`p-4 rounded-2xl border space-y-1.5 ${cardBg}`}>
+                  <div className="flex justify-between items-center text-xs font-bold">
+                    <span>{b.category} (Rp {used.toLocaleString("id-ID")} / Rp {Number(b.limit_amount).toLocaleString("id-ID")})</span>
+                    <button onClick={() => deleteBudget(b.id)} className="text-neutral-300 hover:text-rose-500"><Trash2 size={13} /></button>
+                  </div>
                   <div className="w-full h-2 bg-neutral-500/10 rounded-full overflow-hidden"><div className={`h-full rounded-full ${pct > 85 ? "bg-rose-500" : "bg-[#1D1E20] dark:bg-white"}`} style={{ width: `${pct}%` }} /></div>
                 </div>
               );
@@ -328,30 +294,17 @@ export default function Home() {
                 <div className="p-2.5 rounded-2xl bg-emerald-500/10 text-emerald-500"><p className="text-[10px]">This Month In</p><p className="font-bold text-xs mt-1">Rp {thisMonthInc.toLocaleString("id-ID")}</p></div>
               </div>
             </div>
-
             <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
               <h3 className="font-bold text-xs text-neutral-400">Category Breakdown</h3>
-              {categoryBreakdown.length === 0 && <p className="text-xs text-neutral-400">No expense data yet.</p>}
               {categoryBreakdown.map(([cat, amt]) => {
                 const pct = totalExpense > 0 ? Math.round((amt / totalExpense) * 100) : 0;
-                return (
-                  <div key={cat} className="space-y-1">
-                    <div className="flex justify-between text-xs font-bold"><span>{cat} ({pct}%)</span><span>Rp {amt.toLocaleString("id-ID")}</span></div>
-                    <div className="w-full h-2 bg-neutral-500/10 rounded-full overflow-hidden"><div className="h-full bg-[#1D1E20] dark:bg-white rounded-full" style={{ width: `${pct}%` }} /></div>
-                  </div>
-                );
+                return (<div key={cat} className="space-y-1"><div className="flex justify-between text-xs font-bold"><span>{cat} ({pct}%)</span><span>Rp {amt.toLocaleString("id-ID")}</span></div><div className="w-full h-2 bg-neutral-500/10 rounded-full overflow-hidden"><div className="h-full bg-[#1D1E20] dark:bg-white rounded-full" style={{ width: `${pct}%` }} /></div></div>);
               })}
             </div>
-
             <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
               <h3 className="font-bold text-xs text-neutral-400">Daily Spending Pattern</h3>
               <div className="grid grid-cols-7 gap-2 items-end h-28 pt-2">
-                {dailyPattern.map((d) => (
-                  <div key={d.day} className="flex flex-col items-center gap-1.5 h-full justify-end">
-                    <div className="w-full max-w-[24px] bg-[#1D1E20] dark:bg-white rounded-t-lg" style={{ height: `${Math.max((d.sum / maxPattern) * 100, 8)}%` }} />
-                    <span className="text-[10px] font-bold text-neutral-400">{d.day}</span>
-                  </div>
-                ))}
+                {dailyPattern.map((d) => (<div key={d.day} className="flex flex-col items-center gap-1.5 h-full justify-end"><div className="w-full max-w-[24px] bg-[#1D1E20] dark:bg-white rounded-t-lg" style={{ height: `${Math.max((d.sum / maxPattern) * 100, 8)}%` }} /><span className="text-[10px] font-bold text-neutral-400">{d.day}</span></div>))}
               </div>
             </div>
           </div>
@@ -364,7 +317,6 @@ export default function Home() {
             <input type="text" value={input} onChange={(e) => setInput(e.target.value)} placeholder={loading ? "Recording..." : "AI Chat: Coffee 25k via GoPay..."} disabled={loading} className="flex-1 bg-transparent px-3.5 py-1.5 text-xs focus:outline-none" />
             <button type="submit" disabled={loading} className="bg-[#1D1E20] text-white p-2 rounded-full"><Send size={14} /></button>
           </form>
-
           <div className={`py-2.5 px-6 rounded-full border shadow-xl flex justify-between items-center ${cardBg}`}>
             <button onClick={() => setTab("dashboard")} className={`p-2 rounded-full transition ${tab === "dashboard" ? "bg-[#1D1E20] text-white" : "text-neutral-400"}`}><LayoutGrid size={18} /></button>
             <button onClick={() => setTab("history")} className={`p-2 rounded-full transition ${tab === "history" ? "bg-[#1D1E20] text-white" : "text-neutral-400"}`}><Receipt size={18} /></button>

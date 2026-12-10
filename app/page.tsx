@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import { createClient, User } from "@supabase/supabase-js";
-import { Send, Trash2, Plus, LogOut, Search, Sun, Moon, Target, LayoutGrid, Receipt, BarChart3 } from "lucide-react";
+import { ChevronLeft, Send, Trash2, Plus, LogOut, Search, Sun, Moon, Target, LayoutGrid, Receipt, BarChart3 } from "lucide-react";
 
 const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
 type TabType = "dashboard" | "history" | "goals" | "analytics";
@@ -28,6 +28,7 @@ export default function Home() {
   const [budgets, setBudgets] = useState<Budget[]>([]);
   const [goals, setGoals] = useState<Goal[]>([]);
   const [selectedAccIdx, setSelectedAccIdx] = useState<number>(-1);
+  const [selectedGoal, setSelectedGoal] = useState<Goal | null>(null);
   const [input, setInput] = useState("");
   const [search, setSearch] = useState("");
   const [filterType, setFilterType] = useState("all");
@@ -157,6 +158,85 @@ export default function Home() {
           </div>
         </div>
 
+        {(tab as string) === "goal_detail" && selectedGoal && (() => {
+          const liveGoal = goals.find((x) => x.id === selectedGoal.id) || selectedGoal;
+          const saved = Number(liveGoal.saved_amount) || 0;
+          const target = Number(liveGoal.target_amount) || 1;
+          const pct = Math.min(Math.round((saved / target) * 100), 100);
+          const rem = Math.max(target - saved, 0);
+          const depVal = depositMap[liveGoal.id] || "";
+          const goalTxs = transactions.filter((t) => t.note?.toLowerCase().includes(liveGoal.title.toLowerCase()));
+          const months6 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"];
+          const avgMonth = Math.round(saved / 6);
+          const bars = [38, 28, 20, 26, 48, Math.max(pct, 18)];
+          return (
+            <div className="space-y-5">
+              <div className="flex justify-between items-center">
+                <button onClick={() => { setSelectedGoal(null); setTab("dashboard"); }} className={`p-2.5 rounded-full border ${cardBg}`}><ChevronLeft size={18} /></button>
+                <span className="font-bold text-sm">Goals Detail</span>
+                <button onClick={async () => { await deleteGoal(liveGoal.id); setSelectedGoal(null); setTab("dashboard"); }} className={`p-2.5 rounded-full border text-rose-500 ${cardBg}`}><Trash2 size={16} /></button>
+              </div>
+
+              <div className="space-y-3">
+                <div className="flex justify-between items-start">
+                  <div className="w-12 h-12 rounded-2xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center"><Target size={22} /></div>
+                  <div className="text-right">
+                    <span className="inline-block px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-600 text-xs font-extrabold">↑ +{pct}%</span>
+                    <p className="text-[10px] text-neutral-400 mt-1">Progress to target</p>
+                  </div>
+                </div>
+                <div>
+                  <h2 className="text-2xl font-extrabold tracking-tight">{liveGoal.title}</h2>
+                  <p className="text-xs text-neutral-400 mt-0.5">Keep saving to reach your target goal</p>
+                </div>
+                <div className="flex justify-between items-baseline pt-1">
+                  <span className="text-lg font-extrabold">Rp {saved.toLocaleString("id-ID")}</span>
+                  <span className="text-xs text-neutral-400">Rp {target.toLocaleString("id-ID")}</span>
+                </div>
+                <div className="w-full h-2.5 bg-neutral-500/15 rounded-full overflow-hidden">
+                  <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${pct}%` }} />
+                </div>
+                <div className="flex justify-between text-xs">
+                  <span className="text-neutral-400">Rp {rem.toLocaleString("id-ID")} to go</span>
+                  <span className="font-extrabold">{pct}%</span>
+                </div>
+              </div>
+
+              <div className={`p-5 rounded-[28px] border space-y-4 ${cardBg}`}>
+                <div>
+                  <h3 className="font-bold text-sm">Saving Analytics</h3>
+                  <p className="text-xs text-neutral-400 mt-0.5">Average per month <span className="font-extrabold text-neutral-800 dark:text-white">Rp {avgMonth.toLocaleString("id-ID")}</span></p>
+                </div>
+                <div className="grid grid-cols-6 gap-3 items-end h-28 pt-2">
+                  {months6.map((m, i) => (
+                    <div key={m} className="flex flex-col items-center gap-2 h-full justify-end">
+                      <div className="w-full max-w-[26px] bg-[#2C2D30] dark:bg-white rounded-full" style={{ height: `${Math.min(Math.round((bars[i] / 60) * 80), 80)}px` }} />
+                      <span className="text-[11px] font-semibold text-neutral-400">{m}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                <h3 className="font-bold text-sm">Transactions</h3>
+                <div className={`p-3.5 rounded-2xl border flex gap-2 ${cardBg}`}>
+                  <input type="text" inputMode="numeric" placeholder="Top up amount Rp..." value={depVal} onChange={(e) => setDepositMap({ ...depositMap, [liveGoal.id]: formatThousand(e.target.value) })} className="flex-1 px-3 py-2 rounded-xl bg-neutral-500/10 text-xs focus:outline-none" />
+                  <button type="button" onClick={async () => { const add = parseNumber(depVal); if (add <= 0) return; await supabase.from("goals").update({ saved_amount: saved + add }).eq("id", liveGoal.id); await supabase.from("transactions").insert({ type: "income", amount: add, category: "Goal Top Up", account: "Goal", note: `Goal top up: ${liveGoal.title}` }); setDepositMap({ ...depositMap, [liveGoal.id]: "" }); await loadAll(); }} className="bg-[#1D1E20] text-white px-4 py-2 rounded-xl text-xs font-bold">+ Top Up</button>
+                </div>
+                {goalTxs.map((t) => (
+                  <div key={t.id} className={`p-3.5 rounded-2xl border flex justify-between items-center ${cardBg}`}>
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-full bg-emerald-500/15 text-emerald-500 flex items-center justify-center font-bold text-xs">↑</div>
+                      <div><p className="font-bold text-sm">Goal top up</p><p className="text-[11px] text-neutral-400">{liveGoal.title}</p></div>
+                    </div>
+                    <p className="font-extrabold text-sm text-emerald-500">+Rp {Number(t.amount).toLocaleString("id-ID")}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
+
         {tab === "dashboard" && (
           <div className="space-y-5">
             <div className="bg-[#1D1E20] text-white p-6 rounded-[28px] shadow-xl space-y-4">
@@ -209,7 +289,7 @@ export default function Home() {
                 const rem = Math.max(target - saved, 0);
                 const isSecond = idx % 2 === 1;
                 return (
-                  <div key={g.id} onClick={() => setTab("goals")} className={`p-4 rounded-[28px] border space-y-3 cursor-pointer ${cardBg}`}>
+                  <div key={g.id} onClick={() => { setSelectedGoal(g); setTab("goal_detail" as TabType); }} className={`p-4 rounded-[28px] border space-y-3 cursor-pointer ${cardBg}`}>
                     <div className="flex justify-between items-center">
                       <div className="flex items-center gap-3">
                         <div className={`w-10 h-10 rounded-2xl flex items-center justify-center ${isSecond ? "bg-amber-500/15 text-amber-500" : "bg-emerald-500/15 text-emerald-500"}`}>

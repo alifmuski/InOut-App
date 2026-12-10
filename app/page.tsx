@@ -440,11 +440,11 @@ export default function Home() {
   const healthStatus = thisMonthInc === 0 && thisMonthExp === 0
     ? { label: "No Activity", badge: "bg-neutral-500/10 text-neutral-400", bar: "bg-neutral-400", width: 0, desc: "Record income & expenses to track health" }
     : thisMonthInc === 0 && thisMonthExp > 0
-      ? { label: "No Income Data", badge: "bg-sky-500/15 text-sky-600", bar: "bg-sky-500", width: 25, desc: "Add monthly income to calculate savings rate" }
+      ? { label: "No Income Data", badge: "bg-neutral-500/10 text-neutral-500", bar: "bg-[#1D1E20] dark:bg-white", width: 25, desc: "Add monthly income to calculate savings rate" }
       : savingsRate >= 20
         ? { label: "Healthy", badge: "bg-emerald-500/15 text-emerald-600", bar: "bg-emerald-500", width: Math.min(savingsRate, 100), desc: `Saving ${savingsRate}% of monthly income` }
         : savingsRate >= 0
-          ? { label: "Tight", badge: "bg-amber-500/15 text-amber-600", bar: "bg-amber-500", width: Math.max(savingsRate, 12), desc: `Only ${savingsRate}% left (target ≥ 20%)` }
+          ? { label: "Tight", badge: "bg-emerald-500/15 text-emerald-600", bar: "bg-emerald-500", width: Math.max(savingsRate, 12), desc: `Only ${savingsRate}% left (target ≥ 20%)` }
           : { label: "Deficit", badge: "bg-rose-500/15 text-rose-500", bar: "bg-rose-500", width: 100, desc: "Monthly expenses exceed recorded income" };
   const todayStr = now.toISOString().slice(0, 10);
   const weekAgo = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6).toISOString().slice(0, 10);
@@ -703,10 +703,10 @@ export default function Home() {
                 {last7Days.map((d) => (
                   <div key={d.key} className="flex flex-col items-center gap-2 h-full justify-end">
                     <div
-                      className={`w-4 rounded-full transition-all ${d.isToday ? "bg-emerald-500" : "bg-emerald-500/20"}`}
+                      className={`w-4 rounded-full transition-all ${d.isToday ? "bg-rose-500" : "bg-rose-500/20"}`}
                       style={{ height: `${d.sum > 0 ? Math.max(Math.round((d.sum / max7Days) * 56), 16) : 14}px` }}
                     />
-                    <span className={`text-[11px] font-bold ${d.isToday ? "text-emerald-600" : "text-neutral-400"}`}>
+                    <span className={`text-[11px] font-bold ${d.isToday ? "text-rose-500" : "text-neutral-400"}`}>
                       {d.label}
                     </span>
                   </div>
@@ -734,7 +734,7 @@ export default function Home() {
                   <div key={g.id} onClick={() => { setSelectedGoal(g); setTab("goal_detail" as TabType); }} className={`p-4 rounded-[28px] border space-y-3 cursor-pointer ${cardBg}`}>
                     <div className="flex justify-between items-center">
                       <div className="flex items-center gap-3">
-                        <div className={`w-10 h-10 rounded-2xl flex items-center justify-center ${isSecond ? "bg-amber-500/15 text-amber-500" : "bg-emerald-500/15 text-emerald-500"}`}>
+                        <div className={`w-10 h-10 rounded-2xl flex items-center justify-center ${isSecond ? "bg-emerald-500/15 text-amber-500" : "bg-emerald-500/15 text-emerald-500"}`}>
                           {getGoalIcon(g.category, g.subcategory, 18)}
                         </div>
                         <div><p className="font-bold text-sm">{g.title}</p><p className="text-[10px] text-neutral-400 font-semibold">{g.category || "Savings"} • {g.subcategory || "General"}</p></div>
@@ -747,7 +747,7 @@ export default function Home() {
                         <span className="text-neutral-400 text-[11px]">Rp {target.toLocaleString("id-ID")}</span>
                       </div>
                       <div className="w-full h-2 bg-neutral-500/15 rounded-full overflow-hidden">
-                        <div className={`h-full rounded-full ${isSecond ? "bg-amber-500" : "bg-emerald-500"}`} style={{ width: `${pct}%` }} />
+                        <div className={`h-full rounded-full ${isSecond ? "bg-emerald-500" : "bg-emerald-500"}`} style={{ width: `${pct}%` }} />
                       </div>
                       <div className="flex justify-between items-center text-[11px]">
                         <span className="text-neutral-400">Rp {rem.toLocaleString("id-ID")} to go</span>
@@ -788,7 +788,7 @@ export default function Home() {
               <div key={t.id} className={`p-3.5 rounded-2xl border flex justify-between items-center ${cardBg}`}>
                 <div className="flex items-center gap-3 min-w-0"><div className="w-10 h-10 rounded-2xl bg-neutral-500/10 flex items-center justify-center shrink-0">{getCategoryIcon(t.category)}</div><div className="truncate"><p className="font-bold text-sm truncate">{t.note}</p><p className="text-[11px] text-neutral-400">{t.category} • {t.account || "Cash"} • {new Date(t.created_at).toLocaleDateString("en-GB")}</p></div></div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <p className={`font-extrabold text-sm ${t.category === "Internal Transfer" ? "text-sky-500" : t.type === "income" ? "text-emerald-500" : ""}`}>{t.type === "income" ? "+" : "-"}Rp {Number(t.amount).toLocaleString("id-ID")}</p>
+                  <p className={`font-extrabold text-sm ${t.category === "Internal Transfer" ? "text-neutral-400" : t.type === "income" ? "text-emerald-500" : ""}`}>{t.type === "income" ? "+" : "-"}Rp {Number(t.amount).toLocaleString("id-ID")}</p>
                   <button onClick={() => startEditTx(t)} className="text-neutral-400 hover:text-neutral-900 p-1"><Pencil size={14} /></button>
                   <button onClick={() => deleteTx(t.id)} className={`p-1 rounded-lg text-[10px] font-bold transition ${confirmDelId === t.id ? "bg-rose-500 text-white px-2" : "text-neutral-300 hover:text-rose-500"}`}>{confirmDelId === t.id ? "Confirm?" : <Trash2 size={14} />}</button>
                 </div>
@@ -918,7 +918,7 @@ export default function Home() {
                 }).reduce((a, c) => a + Number(c.amount), 0);
                 const rawPct = Number(b.limit_amount) > 0 ? Math.round((used / Number(b.limit_amount)) * 100) : 0;
                 const barWidth = used > 0 ? Math.min(Math.max(rawPct, 6), 100) : 0;
-                const barColor = rawPct >= 100 ? "bg-rose-500" : rawPct >= 70 ? "bg-amber-500" : "bg-emerald-500";
+                const barColor = rawPct >= 100 ? "bg-rose-500" : rawPct >= 70 ? "bg-emerald-500" : "bg-emerald-500";
                 const statusText = rawPct >= 100 ? "Over Limit" : rawPct >= 70 ? "Near Limit" : "Safe";
                 return (
                   <div key={b.id} className={`p-4 rounded-3xl border space-y-2.5 ${cardBg}`}>
@@ -930,7 +930,7 @@ export default function Home() {
                         <div>
                           <div className="flex items-center gap-1.5">
                             <p className="font-bold text-sm">{b.category}</p>
-                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${rawPct >= 100 ? "bg-rose-500/15 text-rose-500" : rawPct >= 70 ? "bg-amber-500/15 text-amber-600" : "bg-emerald-500/15 text-emerald-600"}`}>{statusText} ({rawPct}%)</span>
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${rawPct >= 100 ? "bg-rose-500/15 text-rose-500" : rawPct >= 70 ? "bg-emerald-500/15 text-emerald-600" : "bg-emerald-500/15 text-emerald-600"}`}>{statusText} ({rawPct}%)</span>
                           </div>
                           <p className="text-[10px] font-semibold text-neutral-400">{sub || "All " + b.category}</p>
                         </div>
@@ -958,7 +958,7 @@ export default function Home() {
                 <div className="p-3 rounded-2xl bg-neutral-500/5"><p className="text-[10px] text-neutral-400">Last Month Expense</p><p className="font-extrabold text-xs mt-1">Rp {lastMonthExp.toLocaleString("id-ID")}</p></div>
                 <div className="p-3 rounded-2xl bg-rose-500/10 text-rose-500"><p className="text-[10px]">This Month Expense</p><p className="font-extrabold text-xs mt-1">Rp {thisMonthExp.toLocaleString("id-ID")}</p></div>
                 <div className="p-3 rounded-2xl bg-emerald-500/10 text-emerald-500"><p className="text-[10px]">This Month Income</p><p className="font-extrabold text-xs mt-1">Rp {thisMonthInc.toLocaleString("id-ID")}</p></div>
-                <div className="p-3 rounded-2xl bg-sky-500/10 text-sky-600"><p className="text-[10px]">This Month Net</p><p className="font-extrabold text-xs mt-1">{monthNet >= 0 ? "+" : ""}Rp {monthNet.toLocaleString("id-ID")}</p></div>
+                <div className="p-3 rounded-2xl bg-[#1D1E20] dark:bg-white/10 text-sky-600"><p className="text-[10px]">This Month Net</p><p className="font-extrabold text-xs mt-1">{monthNet >= 0 ? "+" : ""}Rp {monthNet.toLocaleString("id-ID")}</p></div>
               </div>
             </div>
             <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
@@ -977,7 +977,7 @@ export default function Home() {
                 {dailyPattern.map((d) => (
                   <div key={d.day} className="flex flex-col items-center gap-2 h-full justify-end">
                     <div
-                      className={`w-4 rounded-full transition-all ${d.sum > 0 ? "bg-emerald-500" : "bg-emerald-500/20"}`}
+                      className={`w-4 rounded-full transition-all ${d.sum > 0 ? "bg-rose-500" : "bg-rose-500/20"}`}
                       style={{ height: `${d.sum > 0 ? Math.max(Math.round((d.sum / maxPattern) * 56), 16) : 14}px` }}
                     />
                     <span className="text-[11px] font-bold text-neutral-400">{d.day}</span>

@@ -20,13 +20,14 @@ export async function POST(req: NextRequest) {
 
     const { message, imageBase64, mimeType } = await req.json();
     const [txRes, budRes, accRes] = await Promise.all([
-      supabase.from("transactions").select("*").order("created_at", { ascending: false }).limit(30),
+      supabase.from("transactions").select("*").order("created_at", { ascending: false }).limit(25),
       supabase.from("budgets").select("*"),
       supabase.from("accounts").select("*"),
     ]);
 
+    const userAccounts = (accRes.data || []).map((a) => a.name);
     const contextSummary = JSON.stringify({
-      accounts: accRes.data || [],
+      availableAccounts: userAccounts.length > 0 ? userAccounts : ["Cash"],
       budgets: budRes.data || [],
       recentTransactions: txRes.data || [],
     });
@@ -35,41 +36,47 @@ export async function POST(req: NextRequest) {
 User financial context: ${contextSummary}
 User input: "${message || "Scan receipt image"}"
 
-Decide the user intent:
-1. If the user is recording a transaction OR uploaded a receipt image, extract it and return ONLY valid JSON:
-{"action":"record","type":"expense"|"income","amount":number,"category":"Food & Drink"|"Transport"|"Shopping"|"Bills & Utilities"|"Entertainment"|"Health"|"Education"|"Salary"|"Investment"|"Others","account":"Cash"|"BCA"|"GoPay"|"OVO"|"Dana"|"Mandiri"|"Other","note":"short description","reply":"short confirmation in Indonesian"}
-2. If the user is asking a question or consulting about their finances, budgets, or spending, calculate accurately from the context and return ONLY valid JSON:
+Decide the user intent and return JSON:
+1. If the user is recording a transaction OR uploaded a receipt image:
+{"action":"record","type":"expense"|"income","amount":number,"category":"Food & Drink"|"Transport"|"Shopping"|"Bills & Utilities"|"Entertainment"|"Health"|"Education"|"Salary"|"Investment"|"Others","account":"match one of availableAccounts if mentioned, otherwise Cash","note":"short clean description"}
+2. If the user is asking a question or consulting about their finances/budgets:
 {"action":"chat","reply":"helpful concise answer in Indonesian with Rp formatting"}`;
 
-    const contents: any[] = [prompt];
+    const contents: unknown[] = [prompt];
     if (imageBase64) {
       contents.push({ inlineData: { data: imageBase64, mimeType: mimeType || "image/jpeg" } });
     }
 
     const response = await ai.models.generateContent({
       model: "gemini-2.5-flash",
-      contents,
+      contents: contents as never,
+      config: { responseMimeType: "application/json" },
     });
 
-    const raw = (response.text || "").replace(/```json|```/g, "").trim();
-    const parsed = JSON.parse(raw);
+    const text = response.text || "";
+    const jsonMatch = text.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) {
+      return NextResponse.json({ error: "AI tidak mengembalikan format transaksi." }, { status: 422 });
+    }
+    const parsed = JSON.parse(jsonMatch[0]);
 
-    if (parsed.action === "record" && parsed.amount > 0) {
+    if (parsed.action === "record" && Number(parsed.amount) > 0) {
       return NextResponse.json({
         action: "preview",
         preview: {
           type: parsed.type === "income" ? "income" : "expense",
           amount: Math.round(Number(parsed.amount)),
           category: parsed.category || "Others",
-          account: parsed.account || "Cash",
-          note: parsed.note || message || "Receipt scan",
+          account: parsed.account || userAccounts[0] || "Cash",
+          note: parsed.note || message || "Transaction",
         },
         reply: "Ditemukan 1 transaksi. Silakan review dan konfirmasi.",
       });
     }
 
-    return NextResponse.json({ action: "chat", reply: parsed.reply || "Berhasil diproses!" });
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || "Error" }, { status: 500 });
+    return NextResponse.json({ action: "chat", reply: parsed.reply || "Tidak dapat memproses pesan." });
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : "Terjadi kesalahan pada AI";
+    return NextResponse.json({ error: msg }, { status: 500 });
   }
 }

@@ -240,8 +240,8 @@ export default function Home() {
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${session?.access_token}` },
       body: JSON.stringify({ message: textToSend, imageBase64: imgBase64, mimeType: mime }),
     });
+    const data = await res.json().catch(() => ({}));
     if (res.ok) {
-      const data = await res.json();
       if (data.action === "preview" && data.preview) {
         setAiPreview(data.preview);
         setIsEditingPreview(false);
@@ -250,6 +250,8 @@ export default function Home() {
         setAiReply(data.reply);
       }
       if (!imgBase64) setInput("");
+    } else {
+      setAiReply(data.error || "Gagal memproses AI. Coba lagi.");
     }
     setLoading(false);
   };

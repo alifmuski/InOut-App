@@ -68,6 +68,13 @@ export default function Home() {
   const [accName, setAccName] = useState("");
   const [accType, setAccType] = useState("Bank");
   const [accInit, setAccInit] = useState("");
+  const [editingAcc, setEditingAcc] = useState<Account | null>(null);
+  const [editAccInit, setEditAccInit] = useState("");
+  const [obCash, setObCash] = useState("");
+  const [obBankName, setObBankName] = useState("BCA");
+  const [obBankBal, setObBankBal] = useState("");
+  const [obEwalletName, setObEwalletName] = useState("GoPay");
+  const [obEwalletBal, setObEwalletBal] = useState("");
   const [showAddGoal, setShowAddGoal] = useState(false);
   const [gTitle, setGTitle] = useState("");
   const [gTarget, setGTarget] = useState("");
@@ -188,10 +195,23 @@ export default function Home() {
     setMNote(""); setMAmount(""); setShowAddTx(false); await loadAll();
   };
 
+  const saveOnboardingAccounts = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const rows = [{ name: "Cash", type: "Cash", initial_balance: parseNumber(obCash) }];
+    if (obBankName.trim() && parseNumber(obBankBal) > 0) rows.push({ name: obBankName.trim(), type: "Bank", initial_balance: parseNumber(obBankBal) });
+    if (obEwalletName.trim() && parseNumber(obEwalletBal) > 0) rows.push({ name: obEwalletName.trim(), type: "E-Wallet", initial_balance: parseNumber(obEwalletBal) });
+    await supabase.from("accounts").insert(rows);
+    await loadAll();
+  };
   const addAccount = async (e: React.FormEvent) => {
-    e.preventDefault(); if (!accName) return;
+    e.preventDefault(); if (!accName || accInit === "") return;
     await supabase.from("accounts").insert({ name: accName, type: accType, initial_balance: parseNumber(accInit) });
     setAccName(""); setAccInit(""); setShowAddAcc(false); await loadAll();
+  };
+  const updateAccountInit = async (e: React.FormEvent) => {
+    e.preventDefault(); if (!editingAcc) return;
+    await supabase.from("accounts").update({ initial_balance: parseNumber(editAccInit) }).eq("id", editingAcc.id);
+    setEditingAcc(null); await loadAll();
   };
   const deleteAccount = async (id: string) => { await supabase.from("accounts").delete().eq("id", id); setSelectedAccIdx(-1); await loadAll(); };
   const deleteTx = async (id: string) => { await supabase.from("transactions").delete().eq("id", id); await loadAll(); };
@@ -303,6 +323,39 @@ export default function Home() {
   const bgMain = darkMode ? "bg-[#121316] text-neutral-100" : "bg-[#F6F7F9] text-[#1D1E20]";
   const cardBg = darkMode ? "bg-[#1C1E22] border-neutral-800" : "bg-white border-transparent shadow-xs";
   const userName = user.email?.split("@")[0] || "User";
+
+  if (!authChecking && user && accounts.length === 0) {
+    return (
+      <div className={`min-h-screen flex items-center justify-center p-5 ${bgMain}`}>
+        <form onSubmit={saveOnboardingAccounts} className={`w-full max-w-sm p-6 rounded-[32px] border shadow-xl space-y-4 ${cardBg}`}>
+          <div>
+            <p className="text-[11px] font-bold text-emerald-600">Step 1 of 1 • Initial Balance</p>
+            <h1 className="text-xl font-extrabold mt-0.5">Set Your Starting Balances</h1>
+            <p className="text-xs text-neutral-400 mt-1">Enter your current money so your Net Balance and Cashflow stay accurate.</p>
+          </div>
+          <div className="space-y-1">
+            <label className="text-[11px] font-bold text-neutral-400">Cash on Hand (Required)</label>
+            <input type="text" inputMode="numeric" required placeholder="Rp 500.000" value={obCash} onChange={(e) => setObCash(formatThousand(e.target.value))} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold focus:outline-none" />
+          </div>
+          <div className="space-y-1">
+            <label className="text-[11px] font-bold text-neutral-400">Primary Bank (Optional)</label>
+            <div className="grid grid-cols-2 gap-2">
+              <input type="text" placeholder="Bank (e.g. BCA)" value={obBankName} onChange={(e) => setObBankName(e.target.value)} className="px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs focus:outline-none" />
+              <input type="text" inputMode="numeric" placeholder="Balance Rp" value={obBankBal} onChange={(e) => setObBankBal(formatThousand(e.target.value))} className="px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold focus:outline-none" />
+            </div>
+          </div>
+          <div className="space-y-1">
+            <label className="text-[11px] font-bold text-neutral-400">Primary E-Wallet (Optional)</label>
+            <div className="grid grid-cols-2 gap-2">
+              <input type="text" placeholder="E-Wallet (GoPay)" value={obEwalletName} onChange={(e) => setObEwalletName(e.target.value)} className="px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs focus:outline-none" />
+              <input type="text" inputMode="numeric" placeholder="Balance Rp" value={obEwalletBal} onChange={(e) => setObEwalletBal(formatThousand(e.target.value))} className="px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold focus:outline-none" />
+            </div>
+          </div>
+          <button type="submit" className="w-full bg-[#1D1E20] text-white py-3 rounded-2xl text-xs font-bold">Save &amp; Open Dashboard</button>
+        </form>
+      </div>
+    );
+  }
 
   return (
     <div className={`min-h-screen w-full pb-36 transition-colors ${bgMain}`}>
@@ -430,7 +483,7 @@ export default function Home() {
                 <div className="grid grid-cols-3 gap-2">
                   <input type="text" required placeholder="BCA / GoPay" value={accName} onChange={(e) => setAccName(e.target.value)} className="px-3 py-2 rounded-xl bg-neutral-500/10 text-xs" />
                   <select value={accType} onChange={(e) => setAccType(e.target.value)} className="px-3 py-2 rounded-xl bg-neutral-500/10 text-xs"><option value="Bank">Bank</option><option value="E-Wallet">E-Wallet</option><option value="Cash">Cash</option></select>
-                  <input type="text" inputMode="numeric" placeholder="Initial Rp" value={accInit} onChange={(e) => setAccInit(formatThousand(e.target.value))} className="px-3 py-2 rounded-xl bg-neutral-500/10 text-xs" />
+                  <input type="text" inputMode="numeric" required placeholder="Initial Rp" value={accInit} onChange={(e) => setAccInit(formatThousand(e.target.value))} className="px-3 py-2 rounded-xl bg-neutral-500/10 text-xs" />
                 </div>
                 <button type="submit" className="w-full bg-[#1D1E20] text-white py-2 rounded-xl text-xs font-bold">Save Account</button>
               </form>
@@ -441,7 +494,8 @@ export default function Home() {
               {accountBalances.map((acc, idx) => (
                 <div key={acc.id} className={`px-3.5 py-2 rounded-2xl text-xs font-bold shrink-0 border flex items-center gap-2 ${selectedAccIdx === idx ? "bg-[#1D1E20] text-white" : cardBg}`}>
                   <button type="button" onClick={() => setSelectedAccIdx(idx)}>{acc.name}: Rp {acc.currentBalance.toLocaleString("id-ID")}</button>
-                  <button type="button" onClick={() => deleteAccount(acc.id)} className="text-rose-400 hover:text-rose-600 ml-1" title="Delete Account">×</button>
+                  <button type="button" onClick={() => { setEditingAcc(acc); setEditAccInit(Number(acc.initial_balance).toLocaleString("id-ID")); }} className="text-neutral-400 hover:text-emerald-500 ml-1" title="Edit Initial Balance"><Pencil size={11} /></button>
+                  <button type="button" onClick={() => deleteAccount(acc.id)} className="text-rose-400 hover:text-rose-600" title="Delete Account">×</button>
                 </div>
               ))}
             </div>
@@ -651,6 +705,19 @@ export default function Home() {
           </div>
         )}
       </div>
+
+      {editingAcc && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-5">
+          <form onSubmit={updateAccountInit} className={`w-full max-w-xs p-5 rounded-[28px] border space-y-3 ${cardBg}`}>
+            <div className="flex justify-between items-center">
+              <h3 className="font-extrabold text-sm">Edit {editingAcc.name} Initial Balance</h3>
+              <button type="button" onClick={() => setEditingAcc(null)} className="text-xs text-neutral-400 font-bold">Cancel</button>
+            </div>
+            <input type="text" inputMode="numeric" required placeholder="Initial Balance Rp" value={editAccInit} onChange={(e) => setEditAccInit(formatThousand(e.target.value))} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
+            <button type="submit" className="w-full bg-[#1D1E20] text-white py-2.5 rounded-xl text-xs font-bold">Update Initial Balance</button>
+          </form>
+        </div>
+      )}
 
       {editingTx && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-5">

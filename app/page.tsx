@@ -80,6 +80,7 @@ export default function Home() {
   const [gTarget, setGTarget] = useState("");
   const [goalError, setGoalError] = useState("");
   const [depositMap, setDepositMap] = useState<Record<string, string>>({});
+  const [depositAccMap, setDepositAccMap] = useState<Record<string, string>>({});
   const [bCat, setBCat] = useState(BUDGET_CATEGORIES[0]);
   const [bLimit, setBLimit] = useState("");
 
@@ -303,7 +304,7 @@ export default function Home() {
     const key = d.toISOString().slice(0, 10);
     const label = d.toLocaleDateString("en-US", { weekday: "short" });
     const fullDay = d.toLocaleDateString("en-US", { weekday: "long" });
-    const sum = transactions.filter((t) => t.type === "expense" && t.created_at?.startsWith(key)).reduce((a, b) => a + Number(b.amount), 0);
+    const sum = transactions.filter((t) => t.type === "expense" && t.category !== "Goal Allocation" && t.created_at?.startsWith(key)).reduce((a, b) => a + Number(b.amount), 0);
     return { key, label, fullDay, sum, isToday: i === 6 };
   });
   const total7Days = last7Days.reduce((a, b) => a + b.sum, 0);
@@ -311,14 +312,16 @@ export default function Home() {
   const highest7Day = last7Days.reduce((best, cur) => (cur.sum > best.sum ? cur : best), last7Days[0]);
 
   const monthNet = thisMonthInc - thisMonthExp;
-  const savingsRate = thisMonthInc > 0 ? Math.round((monthNet / thisMonthInc) * 100) : (thisMonthExp > 0 ? -100 : 0);
+  const savingsRate = thisMonthInc > 0 ? Math.round((monthNet / thisMonthInc) * 100) : 0;
   const healthStatus = thisMonthInc === 0 && thisMonthExp === 0
     ? { label: "No Activity", badge: "bg-neutral-500/10 text-neutral-400", bar: "bg-neutral-400", width: 0, desc: "Record income & expenses to track health" }
-    : savingsRate >= 20
-      ? { label: "Healthy", badge: "bg-emerald-500/15 text-emerald-600", bar: "bg-emerald-500", width: Math.min(savingsRate, 100), desc: `Saving ${savingsRate}% of monthly income` }
-      : savingsRate >= 0
-        ? { label: "Tight", badge: "bg-amber-500/15 text-amber-600", bar: "bg-amber-500", width: Math.max(savingsRate, 12), desc: `Only ${savingsRate}% left (target ≥ 20%)` }
-        : { label: "Deficit", badge: "bg-rose-500/15 text-rose-500", bar: "bg-rose-500", width: 100, desc: "Monthly expenses exceed income" };
+    : thisMonthInc === 0 && thisMonthExp > 0
+      ? { label: "No Income Data", badge: "bg-sky-500/15 text-sky-600", bar: "bg-sky-500", width: 25, desc: "Add monthly income to calculate savings rate" }
+      : savingsRate >= 20
+        ? { label: "Healthy", badge: "bg-emerald-500/15 text-emerald-600", bar: "bg-emerald-500", width: Math.min(savingsRate, 100), desc: `Saving ${savingsRate}% of monthly income` }
+        : savingsRate >= 0
+          ? { label: "Tight", badge: "bg-amber-500/15 text-amber-600", bar: "bg-amber-500", width: Math.max(savingsRate, 12), desc: `Only ${savingsRate}% left (target ≥ 20%)` }
+          : { label: "Deficit", badge: "bg-rose-500/15 text-rose-500", bar: "bg-rose-500", width: 100, desc: "Monthly expenses exceed recorded income" };
   const filteredTx = transactions.filter((t) => (t.note?.toLowerCase().includes(search.toLowerCase()) || t.category?.toLowerCase().includes(search.toLowerCase())) && (filterType === "all" || t.type === filterType));
   const bgMain = darkMode ? "bg-[#121316] text-neutral-100" : "bg-[#F6F7F9] text-[#1D1E20]";
   const cardBg = darkMode ? "bg-[#1C1E22] border-neutral-800" : "bg-white border-transparent shadow-xs";
@@ -430,9 +433,14 @@ export default function Home() {
 
               <div className="space-y-3">
                 <h3 className="font-bold text-sm">Transactions</h3>
-                <div className={`p-3.5 rounded-2xl border flex gap-2 ${cardBg}`}>
-                  <input type="text" inputMode="numeric" placeholder="Top up amount Rp..." value={depVal} onChange={(e) => setDepositMap({ ...depositMap, [liveGoal.id]: formatThousand(e.target.value) })} className="flex-1 px-3 py-2 rounded-xl bg-neutral-500/10 text-xs focus:outline-none" />
-                  <button type="button" onClick={async () => { const add = parseNumber(depVal); if (add <= 0) return; await supabase.from("goals").update({ saved_amount: saved + add }).eq("id", liveGoal.id); await supabase.from("transactions").insert({ type: "income", amount: add, category: "Goal Top Up", account: "Goal", note: `Goal top up: ${liveGoal.title}` }); setDepositMap({ ...depositMap, [liveGoal.id]: "" }); await loadAll(); }} className="bg-[#1D1E20] text-white px-4 py-2 rounded-xl text-xs font-bold">+ Top Up</button>
+                <div className={`p-3.5 rounded-2xl border space-y-2 ${cardBg}`}>
+                  <div className="flex gap-2">
+                    <select value={depositAccMap[liveGoal.id] || accounts[0]?.name || "Cash"} onChange={(e) => setDepositAccMap({ ...depositAccMap, [liveGoal.id]: e.target.value })} className="px-2.5 py-2 rounded-xl bg-neutral-500/10 text-xs font-bold focus:outline-none">
+                      {(accounts.length > 0 ? accounts.map((a) => a.name) : ["Cash"]).map((accName) => (<option key={accName} value={accName}>From {accName}</option>))}
+                    </select>
+                    <input type="text" inputMode="numeric" placeholder="Amount Rp..." value={depVal} onChange={(e) => setDepositMap({ ...depositMap, [liveGoal.id]: formatThousand(e.target.value) })} className="flex-1 px-3 py-2 rounded-xl bg-neutral-500/10 text-xs focus:outline-none min-w-0" />
+                  </div>
+                  <button type="button" onClick={async () => { const add = parseNumber(depVal); const srcAcc = depositAccMap[liveGoal.id] || accounts[0]?.name || "Cash"; if (add <= 0) return; await supabase.from("goals").update({ saved_amount: saved + add }).eq("id", liveGoal.id); await supabase.from("transactions").insert({ type: "expense", amount: add, category: "Goal Allocation", account: srcAcc, note: `Transfer to Goal: ${liveGoal.title}` }); setDepositMap({ ...depositMap, [liveGoal.id]: "" }); await loadAll(); }} className="w-full bg-[#1D1E20] text-white py-2.5 rounded-xl text-xs font-bold">Transfer from Account to Goal</button>
                 </div>
                 {goalTxs.map((t) => (
                   <div key={t.id} className={`p-3.5 rounded-2xl border flex justify-between items-center ${cardBg}`}>
@@ -644,10 +652,13 @@ export default function Home() {
                       <div><p className="font-bold text-sm">{g.title}</p><p className="text-[11px] text-neutral-400">Rp {Number(g.saved_amount).toLocaleString("id-ID")} / Rp {Number(g.target_amount).toLocaleString("id-ID")} ({pct}%)</p></div>
                       <button onClick={() => deleteGoal(g.id)} className="text-neutral-300 hover:text-rose-500"><Trash2 size={14} /></button>
                     </div>
-                    <div className="w-full h-2 bg-neutral-500/10 rounded-full overflow-hidden"><div className="h-full bg-[#1D1E20] dark:bg-white rounded-full" style={{ width: `${pct}%` }} /></div>
-                    <div className="flex gap-2 pt-1">
-                      <input type="text" inputMode="numeric" placeholder="Add savings Rp..." value={depVal} onChange={(e) => setDepositMap({ ...depositMap, [g.id]: formatThousand(e.target.value) })} className="flex-1 px-3 py-1.5 rounded-xl bg-neutral-500/10 text-xs" />
-                      <button type="button" onClick={async () => { const add = parseNumber(depVal); if (add <= 0) return; await supabase.from("goals").update({ saved_amount: Number(g.saved_amount) + add }).eq("id", g.id); setDepositMap({ ...depositMap, [g.id]: "" }); await loadAll(); }} className="bg-[#1D1E20] text-white px-3 py-1.5 rounded-xl text-xs font-bold">+ Save</button>
+                    <div className="w-full h-2.5 bg-neutral-500/15 rounded-full overflow-hidden"><div className="h-full bg-emerald-500 rounded-full transition-all" style={{ width: `${Number(g.saved_amount) > 0 ? Math.max(pct, 6) : 0}%` }} /></div>
+                    <div className="flex gap-1.5 pt-1">
+                      <select value={depositAccMap[g.id] || accounts[0]?.name || "Cash"} onChange={(e) => setDepositAccMap({ ...depositAccMap, [g.id]: e.target.value })} className="px-2.5 py-1.5 rounded-xl bg-neutral-500/10 text-[11px] font-bold">
+                        {(accounts.length > 0 ? accounts.map((a) => a.name) : ["Cash"]).map((accName) => (<option key={accName} value={accName}>{accName}</option>))}
+                      </select>
+                      <input type="text" inputMode="numeric" placeholder="Add savings Rp..." value={depVal} onChange={(e) => setDepositMap({ ...depositMap, [g.id]: formatThousand(e.target.value) })} className="flex-1 px-3 py-1.5 rounded-xl bg-neutral-500/10 text-xs min-w-0" />
+                      <button type="button" onClick={async () => { const add = parseNumber(depVal); const srcAcc = depositAccMap[g.id] || accounts[0]?.name || "Cash"; if (add <= 0) return; await supabase.from("goals").update({ saved_amount: Number(g.saved_amount) + add }).eq("id", g.id); await supabase.from("transactions").insert({ type: "expense", amount: add, category: "Goal Allocation", account: srcAcc, note: `Transfer to Goal: ${g.title}` }); setDepositMap({ ...depositMap, [g.id]: "" }); await loadAll(); }} className="bg-[#1D1E20] text-white px-3 py-1.5 rounded-xl text-xs font-bold shrink-0">+ Save</button>
                     </div>
                   </div>
                 );
@@ -664,14 +675,18 @@ export default function Home() {
             </form>
             {budgets.map((b) => {
               const used = transactions.filter((t) => t.type === "expense" && t.category?.toLowerCase() === b.category.toLowerCase()).reduce((a, c) => a + Number(c.amount), 0);
-              const pct = Math.min((used / Number(b.limit_amount)) * 100, 100);
+              const rawPct = Number(b.limit_amount) > 0 ? Math.round((used / Number(b.limit_amount)) * 100) : 0;
+              const barWidth = used > 0 ? Math.min(Math.max(rawPct, 6), 100) : 0;
+              const barColor = rawPct >= 100 ? "bg-rose-500" : rawPct >= 70 ? "bg-amber-500" : "bg-emerald-500";
+              const statusText = rawPct >= 100 ? "Over Limit" : rawPct >= 70 ? "Near Limit" : "Safe";
               return (
-                <div key={b.id} className={`p-4 rounded-2xl border space-y-1.5 ${cardBg}`}>
+                <div key={b.id} className={`p-4 rounded-2xl border space-y-2 ${cardBg}`}>
                   <div className="flex justify-between items-center text-xs font-bold">
-                    <span>{b.category} (Rp {used.toLocaleString("id-ID")} / Rp {Number(b.limit_amount).toLocaleString("id-ID")})</span>
+                    <span>{b.category} <span className={`ml-1.5 px-2 py-0.5 rounded-full text-[10px] ${rawPct >= 100 ? "bg-rose-500/15 text-rose-500" : rawPct >= 70 ? "bg-amber-500/15 text-amber-600" : "bg-emerald-500/15 text-emerald-600"}`}>{statusText} ({rawPct}%)</span></span>
                     <button onClick={() => deleteBudget(b.id)} className="text-neutral-300 hover:text-rose-500"><Trash2 size={13} /></button>
                   </div>
-                  <div className="w-full h-2 bg-neutral-500/10 rounded-full overflow-hidden"><div className={`h-full rounded-full ${pct > 85 ? "bg-rose-500" : "bg-[#1D1E20] dark:bg-white"}`} style={{ width: `${pct}%` }} /></div>
+                  <div className="w-full h-2.5 bg-neutral-500/15 rounded-full overflow-hidden"><div className={`h-full rounded-full transition-all ${barColor}`} style={{ width: `${barWidth}%` }} /></div>
+                  <p className="text-[11px] text-neutral-400">Rp {used.toLocaleString("id-ID")} / Rp {Number(b.limit_amount).toLocaleString("id-ID")}</p>
                 </div>
               );
             })}
@@ -696,10 +711,21 @@ export default function Home() {
                 return (<div key={cat} className="space-y-1"><div className="flex justify-between text-xs font-bold"><span>{cat} ({pct}%)</span><span>Rp {amt.toLocaleString("id-ID")}</span></div><div className="w-full h-2 bg-neutral-500/10 rounded-full overflow-hidden"><div className="h-full bg-[#1D1E20] dark:bg-white rounded-full" style={{ width: `${pct}%` }} /></div></div>);
               })}
             </div>
-            <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
-              <h3 className="font-bold text-xs text-neutral-400">Daily Spending Pattern</h3>
-              <div className="grid grid-cols-7 gap-2 items-end h-28 pt-2">
-                {dailyPattern.map((d) => (<div key={d.day} className="flex flex-col items-center gap-1.5 h-full justify-end"><div className="w-full max-w-[24px] bg-[#1D1E20] dark:bg-white rounded-t-lg" style={{ height: `${Math.max(Math.round((d.sum / maxPattern) * 84), 6)}px` }} /><span className="text-[10px] font-bold text-neutral-400">{d.day}</span></div>))}
+            <div className={`p-5 rounded-[28px] border space-y-4 ${cardBg}`}>
+              <div className="flex justify-between items-center">
+                <h3 className="font-extrabold text-sm">Daily Spending Pattern</h3>
+                <span className="text-[11px] text-neutral-400">By Day of Week</span>
+              </div>
+              <div className="grid grid-cols-7 gap-2 items-end h-24 pt-2">
+                {dailyPattern.map((d) => (
+                  <div key={d.day} className="flex flex-col items-center gap-2 h-full justify-end">
+                    <div
+                      className={`w-4 rounded-full transition-all ${d.sum > 0 ? "bg-emerald-500" : "bg-emerald-500/20"}`}
+                      style={{ height: `${d.sum > 0 ? Math.max(Math.round((d.sum / maxPattern) * 56), 16) : 14}px` }}
+                    />
+                    <span className="text-[11px] font-bold text-neutral-400">{d.day}</span>
+                  </div>
+                ))}
               </div>
             </div>
           </div>

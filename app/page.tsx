@@ -469,7 +469,7 @@ export default function Home() {
   const healthStatus = thisMonthInc === 0 && thisMonthExp === 0
     ? { label: "No Activity", badge: "bg-neutral-500/10 text-neutral-400", bar: "bg-neutral-400", width: 0, desc: "Record income & expenses to track health" }
     : thisMonthInc === 0 && thisMonthExp > 0
-      ? { label: "No Income Data", badge: "bg-neutral-500/10 text-neutral-500", bar: "bg-[#1D1E20] dark:bg-white", width: 25, desc: "Add monthly income to calculate savings rate" }
+      ? { label: "No Income Data", badge: "bg-[#1D1E20] text-white dark:bg-emerald-500/20 dark:text-emerald-400", bar: "bg-emerald-500", width: 35, desc: "No monthly income recorded yet — add income to measure savings rate" }
       : savingsRate >= 20
         ? { label: "Healthy", badge: "bg-emerald-500/15 text-emerald-600", bar: "bg-emerald-500", width: Math.min(savingsRate, 100), desc: `Saving ${savingsRate}% of monthly income` }
         : savingsRate >= 0
@@ -700,13 +700,13 @@ export default function Home() {
               <div className="flex justify-between items-center">
                 <div>
                   <h3 className="font-extrabold text-sm">Cashflow Health</h3>
-                  <p className="text-[11px] text-neutral-400 mt-0.5">{healthStatus.desc}</p>
+                  <p className="text-[11px] font-semibold text-neutral-600 dark:text-neutral-300 mt-0.5">{healthStatus.desc}</p>
                 </div>
                 <span className={`px-3 py-1 rounded-full text-xs font-extrabold ${healthStatus.badge}`}>
                   {healthStatus.label}
                 </span>
               </div>
-              <div className="w-full h-2 bg-neutral-500/10 rounded-full overflow-hidden">
+              <div className="w-full h-2.5 bg-neutral-200 dark:bg-neutral-800 rounded-full overflow-hidden">
                 <div className={`h-full rounded-full transition-all ${healthStatus.bar}`} style={{ width: `${healthStatus.width}%` }} />
               </div>
             </div>

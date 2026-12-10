@@ -7,7 +7,18 @@ const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env
 type TabType = "dashboard" | "history" | "goals" | "analytics";
 interface Transaction { id: string; type: "income" | "expense"; amount: number; category: string; account?: string; note: string; created_at: string; }
 interface Account { id: string; name: string; type?: string; initial_balance: number; }
-interface Budget { id: string; category: string; limit_amount: number; }
+interface Budget { id: string; category: string; subcategory?: string; limit_amount: number; }
+
+const BUDGET_SUBCATEGORIES: Record<string, string[]> = {
+  "Food & Drink": ["All Food & Drink", "Daily Meals", "Coffee & Snacks", "Groceries"],
+  "Transport": ["All Transport", "Fuel & Parking", "Online Ride", "Public Transit"],
+  "Shopping": ["All Shopping", "Clothing & Fashion", "Household", "Personal Care"],
+  "Bills & Utilities": ["All Bills", "Electricity & Water", "Internet & Phone", "Subscriptions"],
+  "Entertainment": ["All Entertainment", "Movies & Games", "Hangout & Hobby"],
+  "Health": ["All Health", "Medicine & Pharmacy", "Doctor & Clinic", "Fitness"],
+  "Education": ["All Education", "Books & Courses", "Tuition & Seminar"],
+  "Others": ["General"],
+};
 interface Goal { id: string; title: string; target_amount: number; saved_amount: number; category?: string; subcategory?: string; }
 
 const getGoalIcon = (cat?: string, subcat?: string, size = 18) => {
@@ -129,7 +140,9 @@ export default function Home() {
   const [goalError, setGoalError] = useState("");
   const [depositMap, setDepositMap] = useState<Record<string, string>>({});
   const [depositAccMap, setDepositAccMap] = useState<Record<string, string>>({});
+  const [showAddBudget, setShowAddBudget] = useState(false);
   const [bCat, setBCat] = useState(BUDGET_CATEGORIES[0]);
+  const [bSubcat, setBSubcat] = useState("All Food & Drink");
   const [bLimit, setBLimit] = useState("");
 
   useEffect(() => {
@@ -348,8 +361,8 @@ export default function Home() {
   const addBudget = async (e: React.FormEvent) => {
     e.preventDefault(); const limit = parseNumber(bLimit);
     if (!bCat || limit <= 0) return;
-    await supabase.from("budgets").insert({ category: bCat, limit_amount: limit });
-    setBLimit(""); await loadAll();
+    await supabase.from("budgets").insert({ category: bCat, subcategory: bSubcat, limit_amount: limit });
+    setBLimit(""); setShowAddBudget(false); await loadAll();
   };
   const deleteBudget = async (id: string) => { await supabase.from("budgets").delete().eq("id", id); await loadAll(); };
 
@@ -792,8 +805,11 @@ export default function Home() {
         {tab === "goals" && (
           <div className="space-y-5">
             <div className="flex justify-between items-center">
-              <h2 className="font-extrabold text-base">Budgets & Goals</h2>
-              <button onClick={() => setShowAddGoal(!showAddGoal)} className="bg-[#1D1E20] text-white px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1"><Plus size={14} /> Add Goal</button>
+              <div>
+                <h2 className="font-extrabold text-base">Goals</h2>
+                <p className="text-[11px] text-neutral-400">Target savings &amp; allocations</p>
+              </div>
+              <button onClick={() => setShowAddGoal(!showAddGoal)} className="bg-[#1D1E20] text-white px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1"><Plus size={14} /> Add Goal</button>
             </div>
             {goalError && <p className="text-xs bg-rose-50 text-rose-600 p-3 rounded-2xl">{goalError}</p>}
             {showAddGoal && (
@@ -858,33 +874,75 @@ export default function Home() {
               })}
             </div>
 
-            <form onSubmit={addBudget} className={`p-4 rounded-3xl border space-y-2.5 ${cardBg}`}>
-              <h3 className="font-bold text-xs">Monthly Category Budget</h3>
-              <select value={bCat} onChange={(e) => setBCat(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold">
-                {BUDGET_CATEGORIES.map((c) => (<option key={c} value={c}>{c}</option>))}
-              </select>
-              <div className="flex gap-2">
-                <input type="text" inputMode="numeric" placeholder="Monthly Limit Rp (e.g. 2.000.000)" value={bLimit} onChange={(e) => setBLimit(formatThousand(e.target.value))} className="flex-1 px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
-                <button type="submit" className="bg-[#1D1E20] text-white rounded-xl px-5 py-2.5 text-xs font-bold shrink-0">Set Limit</button>
+            <div className="flex justify-between items-center pt-2 border-t border-neutral-500/10">
+              <div>
+                <h2 className="font-extrabold text-base">Monthly Budgets</h2>
+                <p className="text-[11px] text-neutral-400">Spending limits by category</p>
               </div>
-            </form>
-            {budgets.map((b) => {
-              const used = transactions.filter((t) => t.type === "expense" && t.category?.toLowerCase() === b.category.toLowerCase()).reduce((a, c) => a + Number(c.amount), 0);
-              const rawPct = Number(b.limit_amount) > 0 ? Math.round((used / Number(b.limit_amount)) * 100) : 0;
-              const barWidth = used > 0 ? Math.min(Math.max(rawPct, 6), 100) : 0;
-              const barColor = rawPct >= 100 ? "bg-rose-500" : rawPct >= 70 ? "bg-amber-500" : "bg-emerald-500";
-              const statusText = rawPct >= 100 ? "Over Limit" : rawPct >= 70 ? "Near Limit" : "Safe";
-              return (
-                <div key={b.id} className={`p-4 rounded-2xl border space-y-2 ${cardBg}`}>
-                  <div className="flex justify-between items-center text-xs font-bold">
-                    <span>{b.category} <span className={`ml-1.5 px-2 py-0.5 rounded-full text-[10px] ${rawPct >= 100 ? "bg-rose-500/15 text-rose-500" : rawPct >= 70 ? "bg-amber-500/15 text-amber-600" : "bg-emerald-500/15 text-emerald-600"}`}>{statusText} ({rawPct}%)</span></span>
-                    <button onClick={() => deleteBudget(b.id)} className="text-neutral-300 hover:text-rose-500"><Trash2 size={13} /></button>
+              <button onClick={() => setShowAddBudget(!showAddBudget)} className="bg-[#1D1E20] text-white px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1"><Plus size={14} /> Add Budget</button>
+            </div>
+
+            {showAddBudget && (
+              <form onSubmit={addBudget} className={`p-4 rounded-3xl border space-y-2.5 ${cardBg}`}>
+                <div className="flex items-center gap-2.5 p-2.5 rounded-2xl bg-neutral-500/5">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center shrink-0">
+                    {getCategoryIcon(bCat)}
                   </div>
-                  <div className="w-full h-2.5 bg-neutral-500/15 rounded-full overflow-hidden"><div className={`h-full rounded-full transition-all ${barColor}`} style={{ width: `${barWidth}%` }} /></div>
-                  <p className="text-[11px] text-neutral-400">Rp {used.toLocaleString("id-ID")} / Rp {Number(b.limit_amount).toLocaleString("id-ID")}</p>
+                  <div className="text-xs">
+                    <p className="font-bold">{bCat}</p>
+                    <p className="text-[11px] text-neutral-400">{bSubcat}</p>
+                  </div>
                 </div>
-              );
-            })}
+                <div className="grid grid-cols-2 gap-2">
+                  <select value={bCat} onChange={(e) => { const c = e.target.value; setBCat(c); setBSubcat(BUDGET_SUBCATEGORIES[c]?.[0] || "General"); }} className="px-3 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold">
+                    {BUDGET_CATEGORIES.map((c) => (<option key={c} value={c}>{c}</option>))}
+                  </select>
+                  <select value={bSubcat} onChange={(e) => setBSubcat(e.target.value)} className="px-3 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold">
+                    {(BUDGET_SUBCATEGORIES[bCat] || ["General"]).map((sc) => (<option key={sc} value={sc}>{sc}</option>))}
+                  </select>
+                </div>
+                <input type="text" inputMode="numeric" required placeholder="Monthly Limit Rp (e.g. 2.000.000)" value={bLimit} onChange={(e) => setBLimit(formatThousand(e.target.value))} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
+                <button type="submit" className="w-full bg-[#1D1E20] text-white py-2.5 rounded-xl text-xs font-bold">Create Budget</button>
+              </form>
+            )}
+
+            <div className="space-y-3">
+              {budgets.map((b) => {
+                const sub = b.subcategory || "";
+                const isAllSub = !sub || sub.toLowerCase().startsWith("all ") || sub.toLowerCase() === "general";
+                const used = transactions.filter((t) => {
+                  if (t.type !== "expense" || !t.created_at?.startsWith(thisMonthKey)) return false;
+                  if (t.category?.toLowerCase() !== b.category.toLowerCase()) return false;
+                  if (isAllSub) return true;
+                  return t.note?.toLowerCase().includes(sub.toLowerCase());
+                }).reduce((a, c) => a + Number(c.amount), 0);
+                const rawPct = Number(b.limit_amount) > 0 ? Math.round((used / Number(b.limit_amount)) * 100) : 0;
+                const barWidth = used > 0 ? Math.min(Math.max(rawPct, 6), 100) : 0;
+                const barColor = rawPct >= 100 ? "bg-rose-500" : rawPct >= 70 ? "bg-amber-500" : "bg-emerald-500";
+                const statusText = rawPct >= 100 ? "Over Limit" : rawPct >= 70 ? "Near Limit" : "Safe";
+                return (
+                  <div key={b.id} className={`p-4 rounded-3xl border space-y-2.5 ${cardBg}`}>
+                    <div className="flex justify-between items-center">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-2xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center shrink-0">
+                          {getCategoryIcon(b.category)}
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-1.5">
+                            <p className="font-bold text-sm">{b.category}</p>
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${rawPct >= 100 ? "bg-rose-500/15 text-rose-500" : rawPct >= 70 ? "bg-amber-500/15 text-amber-600" : "bg-emerald-500/15 text-emerald-600"}`}>{statusText} ({rawPct}%)</span>
+                          </div>
+                          <p className="text-[10px] font-semibold text-neutral-400">{sub || "All " + b.category}</p>
+                        </div>
+                      </div>
+                      <button onClick={() => deleteBudget(b.id)} className="text-neutral-300 hover:text-rose-500"><Trash2 size={14} /></button>
+                    </div>
+                    <div className="w-full h-2.5 bg-neutral-500/15 rounded-full overflow-hidden"><div className={`h-full rounded-full transition-all ${barColor}`} style={{ width: `${barWidth}%` }} /></div>
+                    <p className="text-[11px] text-neutral-400">Rp {used.toLocaleString("id-ID")} / Rp {Number(b.limit_amount).toLocaleString("id-ID")}</p>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         )}
 

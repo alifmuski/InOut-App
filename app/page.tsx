@@ -611,12 +611,12 @@ export default function Home() {
             <div className="space-y-2">
               <p className="text-[11px] font-bold text-neutral-400">AI Quick Input / Voice / Scan Receipt</p>
               <form onSubmit={(e) => handleSend(e)} className="p-1.5 rounded-full bg-neutral-500/10 flex items-center gap-1.5">
-                <label className="p-2 rounded-full bg-white dark:bg-neutral-800 cursor-pointer shrink-0 shadow-xs" title="Scan Receipt">
-                  <Camera size={16} />
+                <label className="p-2.5 rounded-full bg-white text-[#1D1E20] border border-neutral-200 cursor-pointer shrink-0 shadow-xs flex items-center justify-center" title="Scan Receipt">
+                  <Camera size={16} className="text-[#1D1E20]" />
                   <input type="file" accept="image/*" capture="environment" onChange={handleReceiptUpload} className="hidden" />
                 </label>
-                <button type="button" onClick={startVoiceInput} className={`p-2 rounded-full shrink-0 shadow-xs ${listening ? "bg-rose-500 text-white animate-pulse" : "bg-white dark:bg-neutral-800"}`} title="Voice">
-                  <Mic size={16} />
+                <button type="button" onClick={startVoiceInput} className={`p-2.5 rounded-full shrink-0 shadow-xs border flex items-center justify-center ${listening ? "bg-rose-500 text-white border-rose-500 animate-pulse" : "bg-white text-[#1D1E20] border-neutral-200"}`} title="Voice">
+                  <Mic size={16} className={listening ? "text-white" : "text-[#1D1E20]"} />
                 </button>
                 <input type="text" value={input} onChange={(e) => setInput(e.target.value)} placeholder={loading ? "Processing..." : listening ? "Listening..." : "e.g. Coffee 25k via GoPay..."} disabled={loading} className="flex-1 bg-transparent px-2 py-1.5 text-xs focus:outline-none min-w-0" />
                 <button type="submit" disabled={loading} className="bg-[#1D1E20] text-white p-2 rounded-full shrink-0"><Send size={14} /></button>
@@ -648,14 +648,14 @@ export default function Home() {
       )}
 
       <div className="fixed bottom-4 left-4 right-4 z-40">
-        <div className={`max-w-md mx-auto h-16 px-6 rounded-[32px] border shadow-xl flex justify-between items-center relative ${cardBg}`}>
-          <button onClick={() => setTab("dashboard")} className={`p-2 transition ${tab === "dashboard" ? "text-[#1D1E20] dark:text-white scale-110" : "text-neutral-400"}`}><LayoutGrid size={21} /></button>
-          <button onClick={() => setTab("history")} className={`p-2 transition ${tab === "history" ? "text-[#1D1E20] dark:text-white scale-110" : "text-neutral-400"}`}><Receipt size={21} /></button>
-          <button onClick={() => setShowAddTx(true)} className="w-14 h-14 -mt-7 rounded-full bg-[#1D1E20] dark:bg-white text-white dark:text-[#1D1E20] shadow-xl flex items-center justify-center hover:scale-105 active:scale-95 transition">
+        <div className="max-w-md mx-auto h-16 px-6 rounded-[32px] bg-[#1D1E20] border border-white/10 shadow-2xl flex justify-between items-center relative">
+          <button onClick={() => setTab("dashboard")} className={`p-2 transition ${tab === "dashboard" ? "text-white scale-110" : "text-neutral-500"}`}><LayoutGrid size={21} /></button>
+          <button onClick={() => setTab("history")} className={`p-2 transition ${tab === "history" ? "text-white scale-110" : "text-neutral-500"}`}><Receipt size={21} /></button>
+          <button onClick={() => setShowAddTx(true)} className="w-14 h-14 -mt-7 rounded-full bg-white text-[#1D1E20] border-4 border-[#1D1E20] shadow-xl flex items-center justify-center hover:scale-105 active:scale-95 transition">
             <Plus size={26} />
           </button>
-          <button onClick={() => setTab("goals")} className={`p-2 transition ${tab === "goals" ? "text-[#1D1E20] dark:text-white scale-110" : "text-neutral-400"}`}><Target size={21} /></button>
-          <button onClick={() => setTab("analytics")} className={`p-2 transition ${tab === "analytics" ? "text-[#1D1E20] dark:text-white scale-110" : "text-neutral-400"}`}><BarChart3 size={21} /></button>
+          <button onClick={() => setTab("goals")} className={`p-2 transition ${tab === "goals" ? "text-white scale-110" : "text-neutral-500"}`}><Target size={21} /></button>
+          <button onClick={() => setTab("analytics")} className={`p-2 transition ${tab === "analytics" ? "text-white scale-110" : "text-neutral-500"}`}><BarChart3 size={21} /></button>
         </div>
       </div>
     </div>

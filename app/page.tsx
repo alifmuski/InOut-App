@@ -192,9 +192,49 @@ export default function Home() {
               ))}
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div onClick={() => setTab("goals")} className={`p-4 rounded-3xl border cursor-pointer ${cardBg}`}><p className="text-[11px] text-neutral-400 font-semibold">Active Goals</p><p className="text-lg font-extrabold mt-1">{goals.length} Goals</p></div>
-              <div onClick={() => setTab("analytics")} className={`p-4 rounded-3xl border cursor-pointer ${cardBg}`}><p className="text-[11px] text-neutral-400 font-semibold">This Month Out</p><p className="text-sm font-extrabold mt-1 text-rose-500">Rp {thisMonthExp.toLocaleString("id-ID")}</p></div>
+            <div className="space-y-3">
+              <div className="flex justify-between items-center">
+                <h3 className="font-bold text-sm">Your goals</h3>
+                <button onClick={() => setTab("goals")} className="text-xs text-neutral-400 font-semibold">View all &gt;</button>
+              </div>
+              {goals.length === 0 && (
+                <div onClick={() => setTab("goals")} className={`p-4 rounded-3xl border text-center cursor-pointer ${cardBg}`}>
+                  <p className="text-xs text-neutral-400">No goals yet. Tap to create your first goal +</p>
+                </div>
+              )}
+              {goals.slice(0, 2).map((g, idx) => {
+                const saved = Number(g.saved_amount) || 0;
+                const target = Number(g.target_amount) || 1;
+                const pct = Math.min(Math.round((saved / target) * 100), 100);
+                const rem = Math.max(target - saved, 0);
+                const isSecond = idx % 2 === 1;
+                return (
+                  <div key={g.id} onClick={() => setTab("goals")} className={`p-4 rounded-[28px] border space-y-3 cursor-pointer ${cardBg}`}>
+                    <div className="flex justify-between items-center">
+                      <div className="flex items-center gap-3">
+                        <div className={`w-10 h-10 rounded-2xl flex items-center justify-center ${isSecond ? "bg-amber-500/15 text-amber-500" : "bg-emerald-500/15 text-emerald-500"}`}>
+                          <Target size={18} />
+                        </div>
+                        <span className="font-bold text-sm">{g.title}</span>
+                      </div>
+                      <span className="text-neutral-400 text-xs font-bold">&gt;</span>
+                    </div>
+                    <div className={`p-3.5 rounded-2xl space-y-2 ${darkMode ? "bg-neutral-800/70" : "bg-[#F6F7F9]"}`}>
+                      <div className="flex justify-between items-baseline text-xs">
+                        <span className="font-extrabold">Rp {saved.toLocaleString("id-ID")}</span>
+                        <span className="text-neutral-400 text-[11px]">Rp {target.toLocaleString("id-ID")}</span>
+                      </div>
+                      <div className="w-full h-2 bg-neutral-500/15 rounded-full overflow-hidden">
+                        <div className={`h-full rounded-full ${isSecond ? "bg-amber-500" : "bg-emerald-500"}`} style={{ width: `${pct}%` }} />
+                      </div>
+                      <div className="flex justify-between items-center text-[11px]">
+                        <span className="text-neutral-400">Rp {rem.toLocaleString("id-ID")} to go</span>
+                        <span className="font-extrabold">{pct}%</span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
 
             <div className="space-y-2.5">
@@ -211,7 +251,7 @@ export default function Home() {
 
         {tab === "history" && (
           <div className="space-y-3">
-            <h2 className="font-extrabold text-base">Transaction History</h2>
+            <h2 className="font-extrabold text-base">Transactions</h2>
             <div className="flex gap-2">
               <div className={`flex-1 flex items-center gap-2 px-3.5 py-2.5 rounded-full border ${cardBg}`}><Search size={14} className="text-neutral-400" /><input type="text" placeholder="Search..." value={search} onChange={(e) => setSearch(e.target.value)} className="bg-transparent text-xs w-full focus:outline-none" /></div>
               <select value={filterType} onChange={(e) => setFilterType(e.target.value)} className={`px-3.5 py-2.5 rounded-full border text-xs font-bold ${cardBg}`}><option value="all">All</option><option value="income">Income</option><option value="expense">Expense</option></select>

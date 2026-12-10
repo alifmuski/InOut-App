@@ -79,6 +79,9 @@ export default function Home() {
   const [goalActionMap, setGoalActionMap] = useState<Record<string, "save" | "withdraw">>({});
   const [dateFilter, setDateFilter] = useState<"all" | "today" | "week" | "this_month" | "last_month">("all");
   const [confirmDelId, setConfirmDelId] = useState<string | null>(null);
+  const [txLimit, setTxLimit] = useState<number>(30);
+  const [hasMoreTx, setHasMoreTx] = useState<boolean>(false);
+  const [wibDailyMap, setWibDailyMap] = useState<Record<number, number>>({});
   const [editAccInit, setEditAccInit] = useState("");
   const [obCash, setObCash] = useState("");
   const [obBankName, setObBankName] = useState("BCA");
@@ -120,17 +123,32 @@ export default function Home() {
     if (error) setAuthError(error.message);
   };
 
-  const loadAll = async () => {
-    const [txRes, accRes, budRes, goalRes] = await Promise.all([
-      supabase.from("transactions").select("*").order("created_at", { ascending: false }),
-      supabase.from("accounts").select("*"),
+  const loadAll = async (limitOverride?: number) => {
+    const currentLimit = limitOverride ?? txLimit;
+    const [txRes, accRes, budRes, goalRes, wibRes] = await Promise.all([
+      supabase.from("transactions").select("*").order("created_at", { ascending: false }).limit(currentLimit + 1),
+      supabase.from("v_account_balances").select("*"),
       supabase.from("budgets").select("*"),
       supabase.from("goals").select("*"),
+      supabase.from("v_daily_spending_wib").select("*"),
     ]);
-    if (txRes.data) setTransactions(txRes.data as Transaction[]);
-    if (accRes.data) setAccounts(accRes.data as Account[]);
+    if (txRes.data) {
+      setHasMoreTx(txRes.data.length > currentLimit);
+      setTransactions(txRes.data.slice(0, currentLimit) as Transaction[]);
+    }
+    if (accRes.data) {
+      setAccounts(accRes.data.map((a: Record<string, unknown>) => ({
+        id: String(a.id), name: String(a.name), type: String(a.type || "Bank"),
+        initial_balance: Number(a.initial_balance || 0), currentBalance: Number(a.current_balance || 0)
+      })) as Account[]);
+    }
     if (budRes.data) setBudgets(budRes.data as Budget[]);
     if (goalRes.data) setGoals(goalRes.data as Goal[]);
+    if (wibRes.data) {
+      const m: Record<number, number> = {};
+      wibRes.data.forEach((r: Record<string, unknown>) => { m[Number(r.dow)] = Number(r.total_amount || 0); });
+      setWibDailyMap(m);
+    }
   };
 
   const handleSend = async (e?: React.FormEvent, customMsg?: string, imgBase64?: string, mime?: string) => {
@@ -236,10 +254,8 @@ export default function Home() {
     const from = tfFrom || accounts[0]?.name || "Cash";
     const to = tfTo || accounts[1]?.name || accounts[0]?.name || "Cash";
     if (amt <= 0 || from === to) return;
-    await supabase.from("transactions").insert([
-      { type: "expense", amount: amt, category: "Internal Transfer", account: from, note: `Transfer to ${to}` },
-      { type: "income", amount: amt, category: "Internal Transfer", account: to, note: `Transfer from ${from}` },
-    ]);
+    const { error } = await supabase.rpc("transfer_between_accounts", { p_from_account: from, p_to_account: to, p_amount: amt });
+    if (error) { alert(error.message); return; }
     setTfAmount(""); setShowTransfer(false); await loadAll();
   };
   const saveEditGoal = async (e: React.FormEvent) => {
@@ -305,11 +321,10 @@ export default function Home() {
     );
   }
 
-  const accountBalances = accounts.map((acc) => {
-    const inc = transactions.filter((t) => t.account?.toLowerCase() === acc.name.toLowerCase() && t.type === "income").reduce((a, b) => a + Number(b.amount), 0);
-    const exp = transactions.filter((t) => t.account?.toLowerCase() === acc.name.toLowerCase() && t.type === "expense").reduce((a, b) => a + Number(b.amount), 0);
-    return { ...acc, currentBalance: Number(acc.initial_balance) + inc - exp };
-  });
+  const accountBalances = accounts.map((acc) => ({
+    ...acc,
+    currentBalance: (acc as Account & { currentBalance?: number }).currentBalance ?? Number(acc.initial_balance),
+  }));
   const totalInit = accounts.reduce((a, b) => a + Number(b.initial_balance), 0);
   const isRealFlow = (t: Transaction) => t.category !== "Internal Transfer" && t.category !== "Goal Allocation";
   const totalIncome = transactions.filter((t) => t.type === "income" && isRealFlow(t)).reduce((a, b) => a + Number(b.amount), 0);
@@ -328,7 +343,10 @@ export default function Home() {
   const lastMonthExp = transactions.filter((t) => t.type === "expense" && isRealFlow(t) && t.created_at?.startsWith(lastMonthKey)).reduce((a, b) => a + Number(b.amount), 0);
   const thisMonthInc = transactions.filter((t) => t.type === "income" && isRealFlow(t) && t.created_at?.startsWith(thisMonthKey)).reduce((a, b) => a + Number(b.amount), 0);
   const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-  const dailyPattern = dayNames.map((day, idx) => ({ day, sum: transactions.filter((t) => t.type === "expense" && new Date(t.created_at).getDay() === idx).reduce((a, b) => a + Number(b.amount), 0) }));
+  const dailyPattern = dayNames.map((day, idx) => ({
+    day,
+    sum: wibDailyMap[idx] ?? transactions.filter((t) => t.type === "expense" && isRealFlow(t) && new Date(t.created_at).getDay() === idx).reduce((a, b) => a + Number(b.amount), 0),
+  }));
   const maxPattern = Math.max(...dailyPattern.map((d) => d.sum), 1);
 
   const last7Days = Array.from({ length: 7 }, (_, i) => {
@@ -481,7 +499,7 @@ export default function Home() {
                     </select>
                     <input type="text" inputMode="numeric" placeholder="Amount Rp..." value={depVal} onChange={(e) => setDepositMap({ ...depositMap, [liveGoal.id]: formatThousand(e.target.value) })} className="flex-1 px-3 py-2 rounded-xl bg-neutral-500/10 text-xs focus:outline-none min-w-0" />
                   </div>
-                  <button type="button" onClick={async () => { const add = parseNumber(depVal); const srcAcc = depositAccMap[liveGoal.id] || accounts[0]?.name || "Cash"; if (add <= 0) return; await supabase.from("goals").update({ saved_amount: saved + add }).eq("id", liveGoal.id); await supabase.from("transactions").insert({ type: "expense", amount: add, category: "Goal Allocation", account: srcAcc, note: `Transfer to Goal: ${liveGoal.title}` }); setDepositMap({ ...depositMap, [liveGoal.id]: "" }); await loadAll(); }} className="w-full bg-[#1D1E20] text-white py-2.5 rounded-xl text-xs font-bold">Transfer from Account to Goal</button>
+                  <button type="button" onClick={async () => { const add = parseNumber(depVal); const srcAcc = depositAccMap[liveGoal.id] || accounts[0]?.name || "Cash"; if (add <= 0) return; const { error } = await supabase.rpc("allocate_goal_atomic", { p_goal_id: liveGoal.id, p_account_name: srcAcc, p_amount: add, p_mode: "save" }); if (error) { alert(error.message); return; } setDepositMap({ ...depositMap, [liveGoal.id]: "" }); await loadAll(); }} className="w-full bg-[#1D1E20] text-white py-2.5 rounded-xl text-xs font-bold">Transfer from Account to Goal</button>
                 </div>
                 {goalTxs.map((t) => (
                   <div key={t.id} className={`p-3.5 rounded-2xl border flex justify-between items-center ${cardBg}`}>
@@ -702,6 +720,11 @@ export default function Home() {
                 </div>
               </div>
             ))}
+            {hasMoreTx && (
+              <button type="button" onClick={() => { const next = txLimit + 30; setTxLimit(next); void loadAll(next); }} className={`w-full py-3 rounded-2xl border text-xs font-bold ${cardBg}`}>
+                Load More Transactions
+              </button>
+            )}
           </div>
         )}
 
@@ -741,7 +764,7 @@ export default function Home() {
                         {(accounts.length > 0 ? accounts.map((a) => a.name) : ["Cash"]).map((accName) => (<option key={accName} value={accName}>{accName}</option>))}
                       </select>
                       <input type="text" inputMode="numeric" placeholder="Amount Rp" value={depVal} onChange={(e) => setDepositMap({ ...depositMap, [g.id]: formatThousand(e.target.value) })} className="flex-1 px-2.5 py-1.5 rounded-xl bg-neutral-500/10 text-xs min-w-0" />
-                      <button type="button" onClick={async () => { const amt = parseNumber(depVal); const acc = depositAccMap[g.id] || accounts[0]?.name || "Cash"; const mode = goalActionMap[g.id] || "save"; if (amt <= 0) return; if (mode === "withdraw") { const w = Math.min(amt, Number(g.saved_amount)); if (w <= 0) return; await supabase.from("goals").update({ saved_amount: Number(g.saved_amount) - w }).eq("id", g.id); await supabase.from("transactions").insert({ type: "income", amount: w, category: "Goal Allocation", account: acc, note: `Withdraw from Goal: ${g.title}` }); } else { await supabase.from("goals").update({ saved_amount: Number(g.saved_amount) + amt }).eq("id", g.id); await supabase.from("transactions").insert({ type: "expense", amount: amt, category: "Goal Allocation", account: acc, note: `Transfer to Goal: ${g.title}` }); } setDepositMap({ ...depositMap, [g.id]: "" }); await loadAll(); }} className="bg-[#1D1E20] text-white px-3 py-1.5 rounded-xl text-xs font-bold shrink-0">Go</button>
+                      <button type="button" onClick={async () => { const amt = parseNumber(depVal); const acc = depositAccMap[g.id] || accounts[0]?.name || "Cash"; const mode = goalActionMap[g.id] || "save"; if (amt <= 0) return; const { error } = await supabase.rpc("allocate_goal_atomic", { p_goal_id: g.id, p_account_name: acc, p_amount: amt, p_mode: mode }); if (error) { alert(error.message); return; } setDepositMap({ ...depositMap, [g.id]: "" }); await loadAll(); }} className="bg-[#1D1E20] text-white px-3 py-1.5 rounded-xl text-xs font-bold shrink-0">Go</button>
                     </div>
                   </div>
                 );

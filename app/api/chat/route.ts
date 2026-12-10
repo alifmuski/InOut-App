@@ -37,9 +37,9 @@ User financial context: ${contextSummary}
 User input: "${message || "Scan receipt image"}"
 
 Decide the user intent and return JSON:
-1. If the user is recording a transaction OR uploaded a receipt image:
-{"action":"record","type":"expense"|"income","amount":number,"category":"Food & Drink"|"Transport"|"Shopping"|"Bills & Utilities"|"Entertainment"|"Health"|"Education"|"Salary"|"Investment"|"Others","account":"match one of availableAccounts if mentioned, otherwise Cash","note":"short clean description"}
-2. If the user is asking a question or consulting about their finances/budgets:
+1. If recording transaction(s) OR scanning a receipt image (split into multiple items if receipt has distinct categories):
+{"action":"record","items":[{"type":"expense"|"income","amount":number,"category":"Food & Drink"|"Transport"|"Shopping"|"Bills & Utilities"|"Entertainment"|"Health"|"Education"|"Salary"|"Investment"|"Others","subcategory":"Daily Meals"|"Coffee & Snacks"|"Groceries"|"Fuel & Parking"|"Online Ride"|"Clothing & Fashion"|"Household"|"Electricity & Water"|"Internet & Phone"|"General","account":"match availableAccounts or Cash","note":"short description"}]}
+2. If asking a question or consulting about finances/budgets:
 {"action":"chat","reply":"helpful concise answer in Indonesian with Rp formatting"}`;
 
     const contents: unknown[] = [prompt];
@@ -55,23 +55,29 @@ Decide the user intent and return JSON:
 
     const text = response.text || "";
     const jsonMatch = text.match(/\{[\s\S]*\}/);
-    if (!jsonMatch) {
-      return NextResponse.json({ error: "AI tidak mengembalikan format transaksi." }, { status: 422 });
-    }
+    if (!jsonMatch) return NextResponse.json({ error: "Format AI tidak valid." }, { status: 422 });
     const parsed = JSON.parse(jsonMatch[0]);
 
-    if (parsed.action === "record" && Number(parsed.amount) > 0) {
-      return NextResponse.json({
-        action: "preview",
-        preview: {
-          type: parsed.type === "income" ? "income" : "expense",
-          amount: Math.round(Number(parsed.amount)),
-          category: parsed.category || "Others",
-          account: parsed.account || userAccounts[0] || "Cash",
-          note: parsed.note || message || "Transaction",
-        },
-        reply: "Ditemukan 1 transaksi. Silakan review dan konfirmasi.",
-      });
+    if (parsed.action === "record" && Array.isArray(parsed.items) && parsed.items.length > 0) {
+      const validItems = parsed.items
+        .filter((it: Record<string, unknown>) => Number(it.amount) > 0)
+        .map((it: Record<string, unknown>) => ({
+          type: it.type === "income" ? "income" : "expense",
+          amount: Math.round(Number(it.amount)),
+          category: String(it.category || "Others"),
+          subcategory: String(it.subcategory || "General"),
+          account: String(it.account || userAccounts[0] || "Cash"),
+          note: String(it.note || message || "Transaction"),
+        }));
+
+      if (validItems.length > 0) {
+        return NextResponse.json({
+          action: "preview",
+          items: validItems,
+          preview: validItems[0],
+          reply: `Ditemukan ${validItems.length} transaksi. Silakan review dan konfirmasi.`,
+        });
+      }
     }
 
     return NextResponse.json({ action: "chat", reply: parsed.reply || "Tidak dapat memproses pesan." });

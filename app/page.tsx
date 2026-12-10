@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import { createClient, User } from "@supabase/supabase-js";
-import { ShieldCheck, Stethoscope, Plane, Laptop, Smartphone, Home as HomeIcon, Heart, TrendingUp, Settings, Utensils, Car, ShoppingBag, Zap, Gamepad2, HeartPulse, GraduationCap, Briefcase, Coins, Eye, EyeOff, Camera, Mic, Lock, Unlock, X, Pencil, ChevronLeft, Send, Trash2, Plus, LogOut, Search, Sun, Moon, Target, LayoutGrid, Receipt, BarChart3 } from "lucide-react";
+import { ShieldCheck, Stethoscope, Plane, Laptop, Smartphone, Home as HomeIcon, Heart, TrendingUp, Settings, Utensils, Car, ShoppingBag, Zap, Gamepad2, HeartPulse, GraduationCap, Briefcase, Coins, Eye, EyeOff, Camera, Mic, Lock, Unlock, X, Pencil, ChevronLeft, Send, Trash2, Plus, LogOut, Search, Sun, Moon, Target, LayoutGrid, Receipt, BarChart3 , Fingerprint, Download } from "lucide-react";
 
 const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
 type TabType = "dashboard" | "history" | "goals" | "analytics";
@@ -20,6 +20,8 @@ const BUDGET_SUBCATEGORIES: Record<string, string[]> = {
   "Others": ["General"],
 };
 interface Goal { id: string; title: string; target_amount: number; saved_amount: number; category?: string; subcategory?: string; }
+interface RecurringRule { id: string; type: "income" | "expense"; amount: number; category: string; subcategory?: string; account: string; note: string; day_of_month: number; last_run_month?: string; }
+interface DebtItem { id: string; kind: "debt" | "receivable"; person_name: string; note: string; amount: number; account: string; is_settled: boolean; }
 
 const getGoalIcon = (cat?: string, subcat?: string, size = 18) => {
   const c = (cat || "").toLowerCase();
@@ -91,12 +93,16 @@ export default function Home() {
   const [selectedGoal, setSelectedGoal] = useState<Goal | null>(null);
   const [aiReply, setAiReply] = useState<string>("");
   const [aiUserPrompt, setAiUserPrompt] = useState<string>("");
-  const [aiPreview, setAiPreview] = useState<{ type: "expense" | "income"; amount: number; category: string; account: string; note: string } | null>(null);
+  type PreviewItem = { type: "expense" | "income"; amount: number; category: string; subcategory?: string; account: string; note: string };
+  const [aiPreview, setAiPreview] = useState<PreviewItem | null>(null);
+  const [aiPreviewItems, setAiPreviewItems] = useState<PreviewItem[]>([]);
   const [isEditingPreview, setIsEditingPreview] = useState(false);
   const [listening, setListening] = useState(false);
   const [appPin, setAppPin] = useState<string>("");
   const [isLocked, setIsLocked] = useState(false);
   const [pinInput, setPinInput] = useState("");
+  const [biometricId, setBiometricId] = useState<string>("");
+  const [offlineCount, setOfflineCount] = useState<number>(0);
   const [showAddTx, setShowAddTx] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [newUsername, setNewUsername] = useState("");
@@ -156,6 +162,21 @@ export default function Home() {
   const [depositMap, setDepositMap] = useState<Record<string, string>>({});
   const [depositAccMap, setDepositAccMap] = useState<Record<string, string>>({});
   const [showAddBudget, setShowAddBudget] = useState(false);
+  const [recurringRules, setRecurringRules] = useState<RecurringRule[]>([]);
+  const [showAddRec, setShowAddRec] = useState(false);
+  const [rType, setRType] = useState<"expense" | "income">("expense");
+  const [rNote, setRNote] = useState("");
+  const [rAmount, setRAmount] = useState("");
+  const [rCat, setRCat] = useState(BUDGET_CATEGORIES[3]);
+  const [rAcc, setRAcc] = useState("Cash");
+  const [rDay, setRDay] = useState("1");
+  const [debtsList, setDebtsList] = useState<DebtItem[]>([]);
+  const [showAddDebt, setShowAddDebt] = useState(false);
+  const [dKind, setDKind] = useState<"receivable" | "debt">("receivable");
+  const [dPerson, setDPerson] = useState("");
+  const [dNote, setDNote] = useState("");
+  const [dAmount, setDAmount] = useState("");
+  const [dAcc, setDAcc] = useState("Cash");
   const [bCat, setBCat] = useState(BUDGET_CATEGORIES[0]);
   const [bSubcat, setBSubcat] = useState("All Food & Drink");
   const [bLimit, setBLimit] = useState("");
@@ -163,6 +184,18 @@ export default function Home() {
   useEffect(() => {
     const splashTimer = setTimeout(() => setShowSplash(false), 2200);
     const savedPin = localStorage.getItem("inout_pin") || "";
+    const savedBio = localStorage.getItem("inout_bio_id") || "";
+    if (savedBio) setBiometricId(savedBio);
+    const syncOffline = async () => {
+      const q = JSON.parse(localStorage.getItem("inout_offline_tx") || "[]");
+      setOfflineCount(q.length);
+      if (q.length > 0 && navigator.onLine) {
+        const { error } = await supabase.from("transactions").insert(q);
+        if (!error) { localStorage.removeItem("inout_offline_tx"); setOfflineCount(0); void loadAll(); }
+      }
+    };
+    void syncOffline();
+    window.addEventListener("online", syncOffline);
     if (savedPin) { setAppPin(savedPin); setIsLocked(true); }
     supabase.auth.getSession().then(({ data: { session } }) => { setUser(session?.user ?? null); setAuthChecking(false); if (session?.user) void loadAll(); });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, session) => { setUser(session?.user ?? null); if (session?.user) void loadAll(); });
@@ -180,6 +213,73 @@ export default function Home() {
     meta.content = color;
     document.head.appendChild(meta);
   }, [darkMode]);
+
+  const registerFingerprint = async () => {
+    try {
+      if (!window.PublicKeyCredential) { setSettingsMsg("Perangkat tidak mendukung WebAuthn Biometrik."); return; }
+      const challenge = crypto.getRandomValues(new Uint8Array(32));
+      const userId = new TextEncoder().encode(user?.id || "inout-user");
+      const cred = await navigator.credentials.create({
+        publicKey: {
+          challenge,
+          rp: { name: "InOut Finance" },
+          user: { id: userId, name: user?.email || "user@inout.app", displayName: userName },
+          pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+          authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required" },
+          timeout: 60000,
+        },
+      }) as PublicKeyCredential | null;
+      if (cred) {
+        const idB64 = btoa(String.fromCharCode(...new Uint8Array(cred.rawId)));
+        localStorage.setItem("inout_bio_id", idB64);
+        setBiometricId(idB64);
+        if (!appPin) { localStorage.setItem("inout_pin", "0000"); setAppPin("0000"); }
+        setSettingsMsg("Sidik jari berhasil didaftarkan!");
+      }
+    } catch {
+      setSettingsMsg("Aktivasi sidik jari dibatalkan.");
+    }
+  };
+
+  const unlockWithFingerprint = async () => {
+    try {
+      if (!biometricId) return;
+      const rawId = Uint8Array.from(atob(biometricId), (c) => c.charCodeAt(0));
+      const challenge = crypto.getRandomValues(new Uint8Array(32));
+      const assertion = await navigator.credentials.get({
+        publicKey: {
+          challenge,
+          allowCredentials: [{ id: rawId, type: "public-key" }],
+          userVerification: "required",
+          timeout: 60000,
+        },
+      });
+      if (assertion) { setIsLocked(false); setPinInput(""); }
+    } catch {
+      // Fallback ke PIN manual jika sidik jari batal
+    }
+  };
+
+  const exportTransactionsCSV = () => {
+    const header = ["Date_WIB", "Type", "Amount", "Category", "Subcategory", "Account", "Note"];
+    const rows = transactions.map((t) => [
+      new Date(t.created_at).toLocaleString("sv-SE", { timeZone: "Asia/Jakarta" }),
+      t.type,
+      t.amount,
+      `"${(t.category || "").replace(/"/g, '""')}"`,
+      `"${(t.subcategory || "General").replace(/"/g, '""')}"`,
+      `"${(t.account || "Cash").replace(/"/g, '""')}"`,
+      `"${(t.note || "").replace(/"/g, '""')}"`,
+    ].join(","));
+    const csv = [header.join(","), ...rows].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `InOut_Report_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -238,7 +338,47 @@ export default function Home() {
       wibRes.data.forEach((r: Record<string, unknown>) => { m[Number(r.dow)] = Number(r.total_amount || 0); });
       setWibDailyMap(m);
     }
+    const [recRes, debtRes] = await Promise.all([
+      supabase.from("recurring_rules").select("*").order("day_of_month", { ascending: true }),
+      supabase.from("debts_receivables").select("*").order("is_settled", { ascending: true }).order("created_at", { ascending: false }),
+    ]);
+    if (recRes.data) {
+      const rules = recRes.data as RecurringRule[];
+      setRecurringRules(rules);
+      const curNow = new Date();
+      const curYM = `${curNow.getFullYear()}-${String(curNow.getMonth() + 1).padStart(2, "0")}`;
+      const due = rules.filter((r) => curNow.getDate() >= r.day_of_month && r.last_run_month !== curYM);
+      if (due.length > 0) {
+        await supabase.from("transactions").insert(due.map((r) => ({ type: r.type, amount: r.amount, category: r.category, subcategory: r.subcategory || "General", account: r.account, note: `[Auto] ${r.note}` })));
+        await Promise.all(due.map((r) => supabase.from("recurring_rules").update({ last_run_month: curYM }).eq("id", r.id)));
+        void loadAll();
+      }
+    }
+    if (debtRes.data) setDebtsList(debtRes.data as DebtItem[]);
   };
+
+  const addRecurringRule = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const amt = parseNumber(rAmount);
+    if (!rNote || amt <= 0) return;
+    await supabase.from("recurring_rules").insert({ type: rType, amount: amt, category: rCat, account: rAcc, note: rNote, day_of_month: Math.min(Math.max(Number(rDay) || 1, 1), 28) });
+    setRNote(""); setRAmount(""); setShowAddRec(false); await loadAll();
+  };
+  const deleteRecurringRule = async (id: string) => { await supabase.from("recurring_rules").delete().eq("id", id); await loadAll(); };
+
+  const addDebtItem = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const amt = parseNumber(dAmount);
+    if (!dPerson || !dNote || amt <= 0) return;
+    await supabase.from("debts_receivables").insert({ kind: dKind, person_name: dPerson, note: dNote, amount: amt, account: dAcc });
+    setDPerson(""); setDNote(""); setDAmount(""); setShowAddDebt(false); await loadAll();
+  };
+  const settleDebtItem = async (id: string, accName: string) => {
+    const { error } = await supabase.rpc("settle_debt_atomic", { p_debt_id: id, p_account_name: accName });
+    if (error) { alert(error.message); return; }
+    await loadAll();
+  };
+  const deleteDebtItem = async (id: string) => { await supabase.from("debts_receivables").delete().eq("id", id); await loadAll(); };
 
   const handleSend = async (e?: React.FormEvent, customMsg?: string, imgBase64?: string, mime?: string) => {
     if (e) e.preventDefault();
@@ -255,8 +395,10 @@ export default function Home() {
     });
     const data = await res.json().catch(() => ({}));
     if (res.ok) {
-      if (data.action === "preview" && data.preview) {
-        setAiPreview(data.preview);
+      if (data.action === "preview" && (data.items || data.preview)) {
+        const list: PreviewItem[] = Array.isArray(data.items) && data.items.length > 0 ? data.items : [data.preview];
+        setAiPreviewItems(list);
+        setAiPreview(list[0]);
         setIsEditingPreview(false);
         setAiReply("");
       } else if (data.reply) {
@@ -270,16 +412,20 @@ export default function Home() {
   };
 
   const confirmSaveAiPreview = async () => {
-    if (!aiPreview || aiPreview.amount <= 0) return;
-    const { error } = await supabase.from("transactions").insert({
-      type: aiPreview.type,
-      amount: Math.round(Number(aiPreview.amount)),
-      category: aiPreview.category || "Others",
-      account: aiPreview.account || "Cash",
-      note: aiPreview.note || "Transaction",
-    });
+    const itemsToSave = aiPreviewItems.length > 1 ? aiPreviewItems : (aiPreview ? [aiPreview] : []);
+    if (itemsToSave.length === 0) return;
+    const rows = itemsToSave.filter((x) => Number(x.amount) > 0).map((x) => ({
+      type: x.type,
+      amount: Math.round(Number(x.amount)),
+      category: x.category || "Others",
+      subcategory: x.subcategory || "General",
+      account: x.account || "Cash",
+      note: x.note || "Transaction",
+    }));
+    const { error } = await supabase.from("transactions").insert(rows);
     if (error) { alert(error.message); return; }
     setAiPreview(null);
+    setAiPreviewItems([]);
     setAiUserPrompt("");
     setIsEditingPreview(false);
     setShowAddTx(false);
@@ -333,9 +479,22 @@ export default function Home() {
     e.preventDefault();
     const amt = parseNumber(mAmount);
     if (!mNote || amt <= 0) return;
-    await supabase.from("transactions").insert({
-      type: mType, amount: amt, category: mCat, subcategory: mSubcat, account: mAcc, note: mNote
-    });
+    const payload = { type: mType, amount: amt, category: mCat, subcategory: mSubcat, account: mAcc, note: mNote };
+    if (!navigator.onLine) {
+      const q = JSON.parse(localStorage.getItem("inout_offline_tx") || "[]");
+      q.push(payload);
+      localStorage.setItem("inout_offline_tx", JSON.stringify(q));
+      setOfflineCount(q.length);
+      setMNote(""); setMAmount(""); setShowAddTx(false);
+      return;
+    }
+    const { error } = await supabase.from("transactions").insert(payload);
+    if (error) {
+      const q = JSON.parse(localStorage.getItem("inout_offline_tx") || "[]");
+      q.push(payload);
+      localStorage.setItem("inout_offline_tx", JSON.stringify(q));
+      setOfflineCount(q.length);
+    }
     setMNote(""); setMAmount(""); setShowAddTx(false); await loadAll();
   };
 
@@ -453,6 +612,11 @@ export default function Home() {
           <div className="w-14 h-14 rounded-full bg-white/10 flex items-center justify-center mx-auto"><Lock size={24} /></div>
           <div><h1 className="text-xl font-extrabold">InOut Locked</h1><p className="text-xs text-neutral-400 mt-1">Masukkan 4-digit PIN untuk membuka</p></div>
           <input type="password" inputMode="numeric" maxLength={4} value={pinInput} onChange={(e) => { const v = e.target.value; setPinInput(v); if (v === appPin) { setIsLocked(false); setPinInput(""); } }} placeholder="••••" className="w-full text-center tracking-[0.6em] text-2xl font-extrabold py-3.5 rounded-2xl bg-white/10 focus:outline-none" />
+          {biometricId && (
+            <button type="button" onClick={unlockWithFingerprint} className="w-full py-3 rounded-2xl bg-emerald-600 text-white text-xs font-bold flex items-center justify-center gap-2">
+              <Fingerprint size={18} /> Unlock with Fingerprint
+            </button>
+          )}
         </div>
       </div>
     );
@@ -995,6 +1159,102 @@ export default function Home() {
                 );
               })}
             </div>
+
+            <div className="flex justify-between items-center pt-2 border-t border-neutral-500/10">
+              <div>
+                <h2 className="font-extrabold text-base">Recurring Schedule</h2>
+                <p className="text-[11px] text-neutral-400">Auto-recorded monthly bills &amp; salary</p>
+              </div>
+              <button onClick={() => setShowAddRec(!showAddRec)} className="bg-[#1D1E20] text-white px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1"><Plus size={14} /> Add Rule</button>
+            </div>
+
+            {showAddRec && (
+              <form onSubmit={addRecurringRule} className={`p-4 rounded-3xl border space-y-2.5 ${cardBg}`}>
+                <div className="grid grid-cols-2 gap-2">
+                  <button type="button" onClick={() => setRType("expense")} className={`py-2 rounded-xl text-xs font-bold ${rType === "expense" ? "bg-rose-500 text-white" : "bg-neutral-500/10"}`}>Expense</button>
+                  <button type="button" onClick={() => setRType("income")} className={`py-2 rounded-xl text-xs font-bold ${rType === "income" ? "bg-emerald-600 text-white" : "bg-neutral-500/10"}`}>Income</button>
+                </div>
+                <input type="text" required placeholder="Title (e.g. Wi-Fi, Monthly Salary)" value={rNote} onChange={(e) => setRNote(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
+                <div className="grid grid-cols-2 gap-2">
+                  <input type="text" inputMode="numeric" required placeholder="Amount Rp" value={rAmount} onChange={(e) => setRAmount(formatThousand(e.target.value))} className="px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
+                  <input type="number" min={1} max={28} required placeholder="Day (1-28)" value={rDay} onChange={(e) => setRDay(e.target.value)} className="px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <select value={rCat} onChange={(e) => setRCat(e.target.value)} className="px-3 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold">
+                    {[...BUDGET_CATEGORIES, "Salary", "Investment"].map((c) => (<option key={c} value={c}>{c}</option>))}
+                  </select>
+                  <select value={rAcc} onChange={(e) => setRAcc(e.target.value)} className="px-3 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold">
+                    {["Cash", ...accounts.map((a) => a.name)].filter((v, i, a) => a.indexOf(v) === i).map((acc) => (<option key={acc} value={acc}>{acc}</option>))}
+                  </select>
+                </div>
+                <button type="submit" className="w-full bg-[#1D1E20] text-white py-2.5 rounded-xl text-xs font-bold">Save Recurring Rule</button>
+              </form>
+            )}
+
+            <div className="space-y-2.5">
+              {recurringRules.map((r) => (
+                <div key={r.id} className={`p-3.5 rounded-2xl border flex justify-between items-center ${cardBg}`}>
+                  <div>
+                    <p className="font-bold text-xs">{r.note} <span className="text-[10px] text-neutral-400">• Every {r.day_of_month}th</span></p>
+                    <p className="text-[11px] text-neutral-400">{r.category} • {r.account}</p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className={`font-extrabold text-xs ${r.type === "income" ? "text-emerald-600" : "text-rose-500"}`}>{r.type === "income" ? "+" : "-"}Rp {Number(r.amount).toLocaleString("id-ID")}</span>
+                    <button onClick={() => deleteRecurringRule(r.id)} className="text-neutral-300 hover:text-rose-500"><Trash2 size={13} /></button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex justify-between items-center pt-2 border-t border-neutral-500/10">
+              <div>
+                <h2 className="font-extrabold text-base">Debts &amp; Split Bills</h2>
+                <p className="text-[11px] text-neutral-400">Track money lent or owed</p>
+              </div>
+              <button onClick={() => setShowAddDebt(!showAddDebt)} className="bg-[#1D1E20] text-white px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1"><Plus size={14} /> Add</button>
+            </div>
+
+            {showAddDebt && (
+              <form onSubmit={addDebtItem} className={`p-4 rounded-3xl border space-y-2.5 ${cardBg}`}>
+                <div className="grid grid-cols-2 gap-2">
+                  <button type="button" onClick={() => setDKind("receivable")} className={`py-2 rounded-xl text-xs font-bold ${dKind === "receivable" ? "bg-emerald-600 text-white" : "bg-neutral-500/10"}`}>Receivable (Split Bill)</button>
+                  <button type="button" onClick={() => setDKind("debt")} className={`py-2 rounded-xl text-xs font-bold ${dKind === "debt" ? "bg-rose-500 text-white" : "bg-neutral-500/10"}`}>My Debt</button>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <input type="text" required placeholder="Person Name" value={dPerson} onChange={(e) => setDPerson(e.target.value)} className="px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
+                  <input type="text" inputMode="numeric" required placeholder="Amount Rp" value={dAmount} onChange={(e) => setDAmount(formatThousand(e.target.value))} className="px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <input type="text" required placeholder="Note (e.g. Dinner split)" value={dNote} onChange={(e) => setDNote(e.target.value)} className="px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
+                  <select value={dAcc} onChange={(e) => setDAcc(e.target.value)} className="px-3 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold">
+                    {["Cash", ...accounts.map((a) => a.name)].filter((v, i, a) => a.indexOf(v) === i).map((acc) => (<option key={acc} value={acc}>{acc}</option>))}
+                  </select>
+                </div>
+                <button type="submit" className="w-full bg-[#1D1E20] text-white py-2.5 rounded-xl text-xs font-bold">Save Record</button>
+              </form>
+            )}
+
+            <div className="space-y-2.5">
+              {debtsList.map((d) => (
+                <div key={d.id} className={`p-3.5 rounded-2xl border flex justify-between items-center ${cardBg}`}>
+                  <div className="min-w-0 pr-2">
+                    <div className="flex items-center gap-1.5">
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${d.kind === "receivable" ? "bg-emerald-500/15 text-emerald-600" : "bg-rose-500/15 text-rose-500"}`}>{d.kind === "receivable" ? "Owed to You" : "You Owe"}</span>
+                      <span className={`font-bold text-xs truncate ${d.is_settled ? "line-through opacity-50" : ""}`}>{d.person_name}</span>
+                    </div>
+                    <p className="text-[11px] text-neutral-400 truncate mt-0.5">{d.note} • Rp {Number(d.amount).toLocaleString("id-ID")}</p>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {!d.is_settled ? (
+                      <button type="button" onClick={() => void settleDebtItem(d.id, d.account)} className="bg-emerald-600 text-white px-3 py-1.5 rounded-xl text-[11px] font-bold">Settle</button>
+                    ) : (
+                      <span className="text-[11px] font-bold text-emerald-600">Settled ✓</span>
+                    )}
+                    <button onClick={() => deleteDebtItem(d.id)} className="text-neutral-300 hover:text-rose-500 p-1"><Trash2 size={13} /></button>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         )}
 
@@ -1072,6 +1332,18 @@ export default function Home() {
         {tab === "analytics" && (
           <div className="space-y-4">
             <h2 className="font-extrabold text-base">Analytics</h2>
+            <div className={`p-4 rounded-3xl border space-y-1.5 ${cardBg}`}>
+              <p className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-600">AI Monthly Review</p>
+              <p className="text-xs leading-relaxed font-medium">
+                {thisMonthExp === 0
+                  ? "No expenses recorded yet this month. Start logging daily transactions to unlock spending insights."
+                  : lastMonthExp > 0
+                    ? thisMonthExp <= lastMonthExp
+                      ? `Great job! Your spending is ${Math.round(((lastMonthExp - thisMonthExp) / lastMonthExp) * 100)}% lower than last month. Top category: ${categoryBreakdown[0]?.[0] || "General"}.`
+                      : `Heads up: Spending is ${Math.round(((thisMonthExp - lastMonthExp) / lastMonthExp) * 100)}% higher than last month, led by ${categoryBreakdown[0]?.[0] || "General"}.`
+                    : `You have spent Rp ${thisMonthExp.toLocaleString("id-ID")} this month, primarily on ${categoryBreakdown[0]?.[0] || "General"} (Rp ${(categoryBreakdown[0]?.[1] || 0).toLocaleString("id-ID")}).`}
+              </p>
+            </div>
             <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
               <div className="flex justify-between items-center">
                 <h3 className="font-bold text-xs text-neutral-400">Monthly Cashflow Summary</h3>
@@ -1339,6 +1611,21 @@ export default function Home() {
               <button type="submit" className="w-full bg-[#1D1E20] text-white py-2.5 rounded-2xl text-xs font-bold">Save Profile</button>
             </form>
 
+            <div className="space-y-2 border-b border-neutral-500/10 pb-4">
+              <p className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider">Biometric &amp; Data Backup</p>
+              <div className="grid grid-cols-2 gap-2">
+                <button type="button" onClick={registerFingerprint} className={`py-2.5 px-3 rounded-2xl border text-xs font-bold flex items-center justify-center gap-1.5 ${cardBg}`}>
+                  <Fingerprint size={15} className="text-emerald-500" /> {biometricId ? "Fingerprint Active" : "Setup Fingerprint"}
+                </button>
+                <button type="button" onClick={exportTransactionsCSV} className={`py-2.5 px-3 rounded-2xl border text-xs font-bold flex items-center justify-center gap-1.5 ${cardBg}`}>
+                  <Download size={15} /> Export CSV
+                </button>
+              </div>
+              {offlineCount > 0 && (
+                <p className="text-[11px] text-amber-500 font-semibold">{offlineCount} offline transaction(s) waiting to sync.</p>
+              )}
+            </div>
+
             <div className="space-y-2.5 pt-1">
               <p className="text-[11px] font-bold text-rose-500 uppercase tracking-wider">Danger Zone</p>
               <p className="text-[11px] text-neutral-400">Deleting your account permanently removes all transactions, accounts, budgets, and goals.</p>
@@ -1367,7 +1654,23 @@ export default function Home() {
             )}
 
             <div className="space-y-2.5">
-              <p className="text-[11px] font-bold text-neutral-400">AI Quick Input / Voice / Scan Receipt</p>
+              <div className="flex justify-between items-center">
+                <p className="text-[11px] font-bold text-neutral-400">AI Quick Input / Voice / Scan Receipt</p>
+              </div>
+              {!aiPreview && (
+                <div className="flex gap-1.5 overflow-x-auto pb-1">
+                  {[
+                    { label: "☕ Coffee 25k", text: "Kopi 25rb pakai Cash" },
+                    { label: "🍱 Lunch 35k", text: "Makan siang 35rb pakai Cash" },
+                    { label: "⛽ Fuel 50k", text: "Bensin 50rb pakai Cash" },
+                    { label: "🅿️ Parking 5k", text: "Parkir 5rb pakai Cash" },
+                  ].map((chip) => (
+                    <button key={chip.label} type="button" onClick={() => void handleSend(undefined, chip.text)} className="px-2.5 py-1 rounded-full bg-neutral-500/10 hover:bg-neutral-500/20 text-[11px] font-bold shrink-0">
+                      {chip.label}
+                    </button>
+                  ))}
+                </div>
+              )}
 
               {aiPreview && (
                 <div className="space-y-2.5">
@@ -1381,7 +1684,7 @@ export default function Home() {
 
                   <div className="p-3.5 rounded-2xl bg-neutral-500/5 border border-neutral-500/15 space-y-3">
                     <p className="text-xs text-neutral-500 dark:text-neutral-300 font-medium">
-                      Ditemukan 1 transaksi. Silakan review dan konfirmasi.
+                      Ditemukan {aiPreviewItems.length || 1} transaksi. Silakan review dan konfirmasi.
                     </p>
 
                     <div className={`p-3.5 rounded-2xl border space-y-2.5 ${cardBg}`}>
@@ -1420,15 +1723,28 @@ export default function Home() {
                       )}
                     </div>
 
+                    {aiPreviewItems.length > 1 && (
+                      <div className="space-y-1.5 pt-1">
+                        {aiPreviewItems.slice(1).map((extra, i) => (
+                          <div key={i} className={`px-3 py-2 rounded-xl border flex justify-between items-center text-xs ${cardBg}`}>
+                            <div className="truncate pr-2">
+                              <span className="font-bold">{extra.note}</span>
+                              <span className="text-[10px] text-neutral-400 block">{extra.category} • {extra.account}</span>
+                            </div>
+                            <span className="font-extrabold text-rose-500 shrink-0">Rp {Number(extra.amount).toLocaleString("id-ID")}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                     <div className="flex items-center gap-2 pt-0.5">
-                      <button type="button" onClick={() => { setAiPreview(null); setAiUserPrompt(""); setIsEditingPreview(false); }} className={`px-3 py-2 rounded-full border text-xs font-bold flex items-center gap-1 ${cardBg}`}>
+                      <button type="button" onClick={() => { setAiPreview(null); setAiPreviewItems([]); setAiUserPrompt(""); setIsEditingPreview(false); }} className={`px-3 py-2 rounded-full border text-xs font-bold flex items-center gap-1 ${cardBg}`}>
                         <X size={13} /> Batal
                       </button>
                       <button type="button" onClick={() => setIsEditingPreview(!isEditingPreview)} className={`px-3 py-2 rounded-full border text-xs font-bold flex items-center gap-1 ${cardBg}`}>
                         <Pencil size={12} /> {isEditingPreview ? "Selesai" : "Ubah"}
                       </button>
                       <button type="button" onClick={confirmSaveAiPreview} className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2 px-3 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs">
-                        ✓ Simpan Transaksi
+                        ✓ Simpan {aiPreviewItems.length > 1 ? `${aiPreviewItems.length} Transaksi` : "Transaksi"}
                       </button>
                     </div>
                   </div>

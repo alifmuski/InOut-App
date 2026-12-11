@@ -947,7 +947,7 @@ export default function Home() {
 
         {tab === "dashboard" && (
           <div className="space-y-5">
-            <div onClick={() => setShowAccountsModal(true)} className="bg-[#1D1E20] text-white p-6 rounded-[30px] shadow-xl space-y-5 cursor-pointer active:scale-[0.99] transition">
+            <div onClick={() => setShowAccountsModal(true)} className="bg-[#1D1E20] text-white p-5 rounded-[26px] shadow-lg space-y-3.5 cursor-pointer active:scale-[0.99] transition">
               {/* Baris Atas: Label Saldo Bersih + Tombol Hide Balance & Akun */}
               <div className="flex justify-between items-start gap-2">
                 <div>
@@ -955,7 +955,7 @@ export default function Home() {
                     <span>{activeAcc ? `${activeAcc.name} ${tr("Balance", "Saldo")}` : tr("NET BALANCE (LIQUID ASSETS)", "SALDO BERSIH (ASET LANCAR)")}</span>
                   </div>
                   <div className="flex items-center gap-2.5 mt-1.5">
-                    <h2 className="text-3xl font-extrabold tracking-tight">
+                    <h2 className="text-2xl font-bold tracking-tight whitespace-nowrap">
                       {hideBalance ? "Rp ••••••••" : `Rp ${displayedBalance.toLocaleString("id-ID")}`}
                     </h2>
                     <button
@@ -992,10 +992,10 @@ export default function Home() {
                   onClick={() => { setEditType("expense"); setShowAddTx(true); }}
                   className="flex flex-col items-center gap-2 group"
                 >
-                  <div className="w-12 h-12 rounded-full bg-white text-[#1D1E20] flex items-center justify-center shadow-md group-active:scale-95 transition">
+                  <div className="w-10 h-10 rounded-full bg-white text-[#1D1E20] flex items-center justify-center shadow-md group-active:scale-95 transition">
                     <ArrowUpRight size={20} strokeWidth={2.5} />
                   </div>
-                  <span className="text-xs font-semibold text-neutral-200">{tr("Expense", "Keluar")}</span>
+                  <span className="text-[11px] font-medium text-neutral-200">{tr("Expense", "Keluar")}</span>
                 </button>
 
                 <button
@@ -1003,10 +1003,10 @@ export default function Home() {
                   onClick={() => { setEditType("income"); setShowAddTx(true); }}
                   className="flex flex-col items-center gap-2 group"
                 >
-                  <div className="w-12 h-12 rounded-full bg-white/15 text-white flex items-center justify-center group-hover:bg-white/20 group-active:scale-95 transition">
+                  <div className="w-10 h-10 rounded-full bg-white/15 text-white flex items-center justify-center group-hover:bg-white/20 group-active:scale-95 transition">
                     <ArrowDownLeft size={20} strokeWidth={2.5} />
                   </div>
-                  <span className="text-xs font-semibold text-neutral-200">{tr("Income", "Masuk")}</span>
+                  <span className="text-[11px] font-medium text-neutral-200">{tr("Income", "Masuk")}</span>
                 </button>
 
                 <button
@@ -1014,10 +1014,10 @@ export default function Home() {
                   onClick={() => { setTfFrom(accounts[0]?.name || ""); setTfTo(accounts[1]?.name || ""); setShowTransfer(!showTransfer); setShowAddAcc(false); }}
                   className="flex flex-col items-center gap-2 group"
                 >
-                  <div className="w-12 h-12 rounded-full bg-white/15 text-white flex items-center justify-center group-hover:bg-white/20 group-active:scale-95 transition">
+                  <div className="w-10 h-10 rounded-full bg-white/15 text-white flex items-center justify-center group-hover:bg-white/20 group-active:scale-95 transition">
                     <ArrowLeftRight size={19} strokeWidth={2.3} />
                   </div>
-                  <span className="text-xs font-semibold text-neutral-200">{tr("Transfer", "Transfer")}</span>
+                  <span className="text-[11px] font-medium text-neutral-200">{tr("Transfer", "Transfer")}</span>
                 </button>
 
                 <button
@@ -1025,31 +1025,31 @@ export default function Home() {
                   onClick={() => { setShowAddDebt(true); setTab("goals"); }}
                   className="flex flex-col items-center gap-2 group"
                 >
-                  <div className="w-12 h-12 rounded-full bg-white/15 text-white flex items-center justify-center group-hover:bg-white/20 group-active:scale-95 transition">
+                  <div className="w-10 h-10 rounded-full bg-white/15 text-white flex items-center justify-center group-hover:bg-white/20 group-active:scale-95 transition">
                     <FileText size={19} strokeWidth={2.3} />
                   </div>
-                  <span className="text-xs font-semibold text-neutral-200">{tr("Debt", "Hutang")}</span>
+                  <span className="text-[11px] font-medium text-neutral-200">{tr("Debt", "Hutang")}</span>
                 </button>
               </div>
 
               {/* 2 Sub-Card Ringkasan Total Pemasukan & Total Pengeluaran */}
               <div className="grid grid-cols-2 gap-2.5 pt-1">
-                <div className="bg-white/10 rounded-2xl p-3.5 space-y-1">
+                <div className="bg-white/10 rounded-2xl px-3 py-2.5 space-y-0.5">
                   <div className="flex items-center gap-1.5 text-[11px] font-semibold text-neutral-300">
                     <ArrowDownLeft size={13} className="text-emerald-400" />
                     <span>{tr("Total Income", "Total Pemasukan")}</span>
                   </div>
-                  <p className="text-sm font-extrabold text-white truncate">
+                  <p className="text-xs font-bold text-white truncate">
                     {hideBalance ? "Rp •••••••" : `Rp ${totalIncome.toLocaleString("id-ID")}`}
                   </p>
                 </div>
 
-                <div className="bg-white/10 rounded-2xl p-3.5 space-y-1">
+                <div className="bg-white/10 rounded-2xl px-3 py-2.5 space-y-0.5">
                   <div className="flex items-center gap-1.5 text-[11px] font-semibold text-neutral-300">
                     <ArrowUpRight size={13} className="text-rose-400" />
                     <span>{tr("Total Expense", "Total Pengeluaran")}</span>
                   </div>
-                  <p className="text-sm font-extrabold text-white truncate">
+                  <p className="text-xs font-bold text-white truncate">
                     {hideBalance ? "Rp •••••••" : `Rp ${totalExpense.toLocaleString("id-ID")}`}
                   </p>
                 </div>
@@ -1086,7 +1086,7 @@ export default function Home() {
               return (
                 <div className="space-y-3">
                   {/* Komposisi Pengeluaran Card */}
-                  <div className={`p-4 rounded-[26px] border space-y-3 shadow-sm ${cardBg}`}>
+                  <div className={`p-3.5 rounded-[22px] border space-y-2.5 shadow-sm ${cardBg}`}>
                     <div className="flex justify-between items-center">
                       <div className="flex items-center gap-2">
                         <div className="w-6 h-6 rounded-full bg-neutral-500/10 flex items-center justify-center text-neutral-500">
@@ -1138,8 +1138,8 @@ export default function Home() {
                   </div>
 
                   {/* Insight InOut Card */}
-                  <div className={`p-4 rounded-[26px] border flex items-start gap-3 ${darkMode ? "bg-emerald-950/30 border-emerald-800/40" : "bg-emerald-50/80 border-emerald-200/70"}`}>
-                    <div className="w-9 h-9 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
+                  <div className={`p-3.5 rounded-[22px] border flex items-start gap-2.5 ${darkMode ? "bg-emerald-950/30 border-emerald-800/40" : "bg-emerald-50/80 border-emerald-200/70"}`}>
+                    <div className="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
                       <TrendingUp size={16} />
                     </div>
                     <div className="flex-1 min-w-0">
@@ -1151,7 +1151,7 @@ export default function Home() {
                           {tr("This month", "Bulan ini")}
                         </span>
                       </div>
-                      <p className="text-xs font-semibold mt-1 leading-relaxed">
+                      <p className="text-[11px] font-medium mt-0.5 leading-snug">
                         {topCat ? (
                           <>
                             {tr("Biggest expense this month:", "Pengeluaran terbesar bulan ini:")}{" "}

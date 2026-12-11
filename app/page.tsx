@@ -161,6 +161,12 @@ export default function Home() {
   });
   const [tab, setTab] = useState<TabType>("dashboard");
   const [darkMode, setDarkMode] = useState(false);
+  const [themeLoaded, setThemeLoaded] = useState(false);
+  useEffect(() => {
+    const savedTheme = localStorage.getItem("inout_dark_mode");
+    if (savedTheme === "true") setDarkMode(true);
+    setThemeLoaded(true);
+  }, []);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [budgets, setBudgets] = useState<Budget[]>([]);
@@ -303,7 +309,10 @@ export default function Home() {
     meta.name = "theme-color";
     meta.content = color;
     document.head.appendChild(meta);
-  }, [darkMode]);
+    if (themeLoaded) {
+      localStorage.setItem("inout_dark_mode", String(darkMode));
+    }
+  }, [darkMode, themeLoaded]);
 
   const registerFingerprint = async () => {
     try {

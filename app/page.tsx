@@ -65,6 +65,16 @@ const getCategoryIcon = (cat: string) => {
 };
 
 const BUDGET_CATEGORIES = ["Food & Drink", "Transport", "Shopping", "Bills & Utilities", "Entertainment", "Health", "Education", "Others"];
+const toWibDateTimeLocal = (iso?: string) => {
+  const d = iso ? new Date(iso) : new Date();
+  const wib = new Date(d.getTime() + 7 * 60 * 60 * 1000);
+  return wib.toISOString().slice(0, 16);
+};
+const fromWibDateTimeLocal = (val: string) => {
+  if (!val) return new Date().toISOString();
+  return new Date(`${val}:00+07:00`).toISOString();
+};
+
 const formatThousand = (val: string) => { const d = val.replace(/\D/g, ""); return d ? Number(d).toLocaleString("id-ID") : ""; };
 const parseNumber = (val: string) => Number(val.replace(/\D/g, "")) || 0;
 
@@ -124,6 +134,7 @@ export default function Home() {
   const [editType, setEditType] = useState<"income" | "expense">("expense");
   const [editCat, setEditCat] = useState("");
   const [editAcc, setEditAcc] = useState("");
+  const [editDateTime, setEditDateTime] = useState("");
   const [input, setInput] = useState("");
   const [search, setSearch] = useState("");
   const [filterType, setFilterType] = useState("all");
@@ -541,12 +552,14 @@ export default function Home() {
   const startEditTx = (t: Transaction) => {
     setEditingTx(t); setEditNote(t.note); setEditAmount(Number(t.amount).toLocaleString("id-ID"));
     setEditType(t.type); setEditCat(t.category); setEditAcc(t.account || "Cash");
+    setEditDateTime(toWibDateTimeLocal(t.created_at));
   };
   const saveEditTx = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingTx) return;
     await supabase.from("transactions").update({
-      note: editNote, amount: parseNumber(editAmount), type: editType, category: editCat, account: editAcc
+      note: editNote, amount: parseNumber(editAmount), type: editType, category: editCat, account: editAcc,
+      created_at: fromWibDateTimeLocal(editDateTime)
     }).eq("id", editingTx.id);
     setEditingTx(null); await loadAll();
   };
@@ -1575,6 +1588,10 @@ export default function Home() {
                 {[editCat, ...BUDGET_CATEGORIES, "Salary", "Investment", "Goal Top Up"].filter((v, i, a) => v && a.indexOf(v) === i).map((c) => (<option key={c} value={c}>{c}</option>))}
               </select>
               <input type="text" placeholder="Account (Cash, BCA)" value={editAcc} onChange={(e) => setEditAcc(e.target.value)} className="px-3 py-2.5 rounded-xl bg-neutral-500/10 text-xs" />
+            </div>
+            <div className="space-y-1">
+              <label className="text-[10px] font-bold text-neutral-400">Date &amp; Time (WIB)</label>
+              <input type="datetime-local" required value={editDateTime} onChange={(e) => setEditDateTime(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold focus:outline-none" />
             </div>
             <button type="submit" className="w-full bg-[#1D1E20] text-white py-2.5 rounded-xl text-xs font-bold">Save Changes</button>
           </form>

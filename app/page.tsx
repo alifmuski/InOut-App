@@ -1372,12 +1372,12 @@ export default function Home() {
             "from-purple-700 to-indigo-900 text-white",
           ];
 
-          const safeIdx = accountBalances.length > 0 ? Math.min(walletCardIdx, accountBalances.length - 1) : 0;
-          const orderedCards = accountBalances.map((acc, origIdx) => ({ acc, origIdx }));
-          if (orderedCards.length > 1 && safeIdx > 0) {
-            const [picked] = orderedCards.splice(safeIdx, 1);
-            orderedCards.push(picked);
-          }
+          const safeIdx = accountBalances.length > 0 ? ((walletCardIdx % accountBalances.length) + accountBalances.length) % accountBalances.length : 0;
+          const allIndexed = accountBalances.map((acc, origIdx) => ({ acc, origIdx }));
+          const orderedCards =
+            allIndexed.length > 1
+              ? [...allIndexed.slice(safeIdx + 1), ...allIndexed.slice(0, safeIdx + 1)]
+              : allIndexed;
 
           return (
             <div className="space-y-5 pb-6">

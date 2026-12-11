@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import { createClient, User } from "@supabase/supabase-js";
-import { ShieldCheck, Stethoscope, Plane, Laptop, Smartphone, Home as HomeIcon, Heart, TrendingUp, Settings, FileText, ArrowLeftRight, ArrowDownLeft, ArrowUpRight, Globe, Utensils, Car, ShoppingBag, Zap, Gamepad2, HeartPulse, GraduationCap, Briefcase, Coins, Eye, EyeOff, Camera, Mic, Lock, Unlock, X, Pencil, ChevronLeft, Send, Trash2, Plus, LogOut, Search, Sun, Moon, Target, LayoutGrid, Receipt, BarChart3 , Fingerprint, Download , Check } from "lucide-react";
+import { ShieldCheck, Stethoscope, Plane, Laptop, Smartphone, Home as HomeIcon, Heart, TrendingUp, Settings, Wallet, Minus, PiggyBank, FileText, ArrowLeftRight, ArrowDownLeft, ArrowUpRight, Globe, Utensils, Car, ShoppingBag, Zap, Gamepad2, HeartPulse, GraduationCap, Briefcase, Coins, Eye, EyeOff, Camera, Mic, Lock, Unlock, X, Pencil, ChevronLeft, Send, Trash2, Plus, LogOut, Search, Sun, Moon, Target, LayoutGrid, Receipt, BarChart3 , Fingerprint, Download , Check } from "lucide-react";
 
 const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
 type TabType = "dashboard" | "history" | "goals" | "analytics";
@@ -118,6 +118,8 @@ export default function Home() {
   const [biometricId, setBiometricId] = useState<string>("");
   const [offlineCount, setOfflineCount] = useState<number>(0);
   const [showAddTx, setShowAddTx] = useState(false);
+  const [showQuickMenu, setShowQuickMenu] = useState(false);
+  const [walletCardIdx, setWalletCardIdx] = useState(0);
   const [lang, setLang] = useState<"en" | "id">("en");
   useEffect(() => {
     const saved = localStorage.getItem("inout_lang");
@@ -1307,6 +1309,196 @@ export default function Home() {
           </div>
         )}
 
+                {(tab as string) === "wallet" && (() => {
+          const totalLiquid = accountBalances.reduce((a, b) => a + Number(b.currentBalance || 0), 0);
+          const totalSavedGoals = goals.reduce((a, b) => a + Number(b.saved_amount || 0), 0);
+          const totalNetWorth = totalLiquid + totalSavedGoals;
+
+          const cardGradients = [
+            "from-[#1D1E20] to-[#2E3033] text-white",
+            "from-emerald-700 to-emerald-900 text-white",
+            "from-sky-700 to-blue-900 text-white",
+            "from-amber-600 to-orange-800 text-white",
+            "from-purple-700 to-indigo-900 text-white",
+          ];
+
+          const safeIdx = accountBalances.length > 0 ? Math.min(walletCardIdx, accountBalances.length - 1) : 0;
+          const orderedCards = accountBalances.map((acc, origIdx) => ({ acc, origIdx }));
+          if (orderedCards.length > 1 && safeIdx > 0) {
+            const [picked] = orderedCards.splice(safeIdx, 1);
+            orderedCards.push(picked);
+          }
+
+          return (
+            <div className="space-y-5 pb-6">
+              {/* Kartu Total Kekayaan Bersih */}
+              <div className="bg-[#1D1E20] text-white p-5 rounded-[26px] shadow-lg space-y-3.5">
+                <div className="flex justify-between items-center">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
+                    {tr("TOTAL NET WORTH", "TOTAL KEKAYAAN BERSIH")}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setHideBalance(!hideBalance)}
+                    className="p-1.5 rounded-full bg-white/10 text-neutral-300 hover:text-white transition"
+                  >
+                    {hideBalance ? <EyeOff size={14} /> : <Eye size={14} />}
+                  </button>
+                </div>
+
+                <h2 className="text-2xl font-bold tracking-tight whitespace-nowrap">
+                  {hideBalance ? "Rp ••••••••" : `Rp ${totalNetWorth.toLocaleString("id-ID")}`}
+                </h2>
+
+                <div className="grid grid-cols-2 gap-3 pt-2.5 border-t border-white/10">
+                  <div>
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
+                      {tr("LIQUID ASSETS", "ASET LANCAR")}
+                    </p>
+                    <p className="text-xs font-bold text-white mt-0.5 truncate">
+                      {hideBalance ? "Rp •••••••" : `Rp ${totalLiquid.toLocaleString("id-ID")}`}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
+                      {tr("SAVINGS GOALS", "TABUNGAN TARGET")}
+                    </p>
+                    <p className="text-xs font-bold text-emerald-400 mt-0.5 truncate">
+                      {hideBalance ? "Rp •••••••" : `Rp ${totalSavedGoals.toLocaleString("id-ID")}`}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Header Aset Lancar / Stacked Cards */}
+              <div className="space-y-2.5">
+                <div className="flex justify-between items-center">
+                  <div>
+                    <h3 className="font-bold text-sm">{tr("Liquid Accounts", "Aset Lancar")}</h3>
+                    <p className="text-[11px] text-neutral-400">
+                      {hideBalance ? "Rp •••••••" : `Rp ${totalLiquid.toLocaleString("id-ID")}`}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setShowAccountsModal(true)}
+                      className={`px-3 py-1.5 rounded-full border text-[11px] font-bold ${cardBg}`}
+                    >
+                      {tr("Manage", "Kelola")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setTab("dashboard"); setShowAddAcc(true); }}
+                      className="bg-[#1D1E20] text-white px-3 py-1.5 rounded-full text-[11px] font-bold flex items-center gap-1"
+                    >
+                      <Plus size={12} /> {tr("Add", "Tambah")}
+                    </button>
+                  </div>
+                </div>
+
+                {accountBalances.length === 0 ? (
+                  <div className={`p-5 rounded-3xl border text-center text-xs text-neutral-400 ${cardBg}`}>
+                    {tr("No accounts yet. Tap + Add to create one.", "Belum ada akun. Ketuk + Tambah untuk membuat.")}
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {/* Tumpukan Kartu Akun Interaktif (Apple Wallet Style) */}
+                    <div className="relative pt-1">
+                      {orderedCards.map(({ acc, origIdx }, stackPos) => {
+                        const isFront = stackPos === orderedCards.length - 1;
+                        const grad = cardGradients[origIdx % cardGradients.length];
+                        return (
+                          <div
+                            key={acc.id}
+                            onClick={() => setWalletCardIdx(origIdx)}
+                            style={{ marginTop: stackPos === 0 ? "0px" : "-46px", zIndex: stackPos + 1 }}
+                            className={`relative bg-gradient-to-br ${grad} p-5 rounded-[24px] shadow-lg border border-white/15 cursor-pointer transition-all duration-300 ${
+                              isFront ? "scale-100" : "scale-[0.97] opacity-95 hover:-translate-y-1"
+                            }`}
+                          >
+                            <div className="flex justify-between items-center">
+                              <div className="flex items-center gap-2">
+                                <div className="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center">
+                                  <Wallet size={15} />
+                                </div>
+                                <span className="font-extrabold text-sm tracking-wide uppercase">{acc.name}</span>
+                              </div>
+                              <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-white/15">
+                                {acc.type || "Account"}
+                              </span>
+                            </div>
+
+                            <div className="mt-6">
+                              <p className="text-[10px] font-semibold uppercase tracking-wider text-white/70">
+                                {tr("BALANCE", "SALDO")}
+                              </p>
+                              <p className="text-xl font-bold tracking-tight mt-0.5 whitespace-nowrap">
+                                {hideBalance ? "Rp ••••••••" : `Rp ${Number(acc.currentBalance || 0).toLocaleString("id-ID")}`}
+                              </p>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {/* Indikator titik & petunjuk */}
+                    <div className="flex flex-col items-center gap-1 pt-1">
+                      <div className="flex items-center gap-1.5">
+                        {accountBalances.map((a, idx) => (
+                          <button
+                            key={a.id}
+                            type="button"
+                            onClick={() => setWalletCardIdx(idx)}
+                            className={`h-1.5 rounded-full transition-all ${
+                              safeIdx === idx ? "w-5 bg-[#1D1E20] dark:bg-white" : "w-1.5 bg-neutral-400/40"
+                            }`}
+                          />
+                        ))}
+                      </div>
+                      <p className="text-[11px] text-neutral-400">
+                        {tr("Tap a card to bring it to front", "Ketuk kartu untuk melihat detail saldo akun")}
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Ringkasan Target Tabungan di Dompet */}
+              <div className={`p-4 rounded-[24px] border space-y-2.5 ${cardBg}`}>
+                <div className="flex justify-between items-center">
+                  <h3 className="font-bold text-xs">{tr("Allocated Savings Goals", "Alokasi Target Tabungan")}</h3>
+                  <button type="button" onClick={() => setTab("goals")} className="text-[11px] font-bold text-emerald-600">
+                    {tr("View Goals >", "Lihat Target >")}
+                  </button>
+                </div>
+                {goals.length === 0 ? (
+                  <p className="text-[11px] text-neutral-400">{tr("No active savings goals.", "Belum ada target tabungan aktif.")}</p>
+                ) : (
+                  <div className="space-y-2">
+                    {goals.slice(0, 3).map((g) => {
+                      const pct = g.target_amount > 0 ? Math.min(100, Math.round((g.saved_amount / g.target_amount) * 100)) : 0;
+                      return (
+                        <div key={g.id} className="space-y-1">
+                          <div className="flex justify-between text-xs font-bold">
+                            <span className="truncate pr-2">{g.title}</span>
+                            <span className="text-emerald-600 shrink-0">
+                              {hideBalance ? "Rp ••••••" : `Rp ${Number(g.saved_amount).toLocaleString("id-ID")}`} ({pct}%)
+                            </span>
+                          </div>
+                          <div className="w-full h-1.5 rounded-full bg-neutral-500/10 overflow-hidden">
+                            <div className="h-full bg-emerald-600 rounded-full" style={{ width: `${pct}%` }} />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })()}
+
         {tab === "history" && (
           <div className="space-y-3">
             <h2 className="font-extrabold text-base">Transactions ({filteredTx.length})</h2>
@@ -2216,15 +2408,109 @@ export default function Home() {
         </div>
       )}
 
-      <div className="fixed bottom-4 left-4 right-4 z-40">
+      {/* Speed-Dial Menu Overlay saat tombol + diketuk */}
+      {showQuickMenu && (
+        <div
+          onClick={() => setShowQuickMenu(false)}
+          className="fixed inset-0 z-40 bg-black/45 backdrop-blur-sm flex flex-col justify-end pb-24 px-6 transition-opacity"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="max-w-md mx-auto w-full flex flex-col items-end pr-6 space-y-3"
+          >
+            {/* 1. Tabungan / Savings */}
+            <button
+              type="button"
+              onClick={() => { setShowQuickMenu(false); setShowAddGoal(true); setTab("goals"); }}
+              className="flex items-center gap-3 group"
+            >
+              <span className="px-4 py-2 rounded-full bg-[#1D1E20] text-white text-xs font-bold shadow-lg border border-white/10">
+                {tr("Savings Goal", "Tabungan")}
+              </span>
+              <div className="w-11 h-11 rounded-full bg-emerald-600 text-white shadow-lg flex items-center justify-center group-active:scale-95 transition">
+                <PiggyBank size={19} />
+              </div>
+            </button>
+
+            {/* 2. Hutang & Cicilan / Debts & Bills */}
+            <button
+              type="button"
+              onClick={() => { setShowQuickMenu(false); setShowAddDebt(true); setTab("goals"); }}
+              className="flex items-center gap-3 group"
+            >
+              <span className="px-4 py-2 rounded-full bg-[#1D1E20] text-white text-xs font-bold shadow-lg border border-white/10">
+                {tr("Debts & Bills", "Hutang & Cicilan")}
+              </span>
+              <div className="w-11 h-11 rounded-full bg-amber-500 text-white shadow-lg flex items-center justify-center group-active:scale-95 transition">
+                <FileText size={19} />
+              </div>
+            </button>
+
+            {/* 3. Transfer/Bayar */}
+            <button
+              type="button"
+              onClick={() => {
+                setShowQuickMenu(false);
+                setTfFrom(accounts[0]?.name || "");
+                setTfTo(accounts[1]?.name || "");
+                setShowTransfer(true);
+                setShowAddAcc(false);
+                setTab("dashboard");
+              }}
+              className="flex items-center gap-3 group"
+            >
+              <span className="px-4 py-2 rounded-full bg-[#1D1E20] text-white text-xs font-bold shadow-lg border border-white/10">
+                {tr("Transfer / Pay", "Transfer/Bayar")}
+              </span>
+              <div className="w-11 h-11 rounded-full bg-blue-600 text-white shadow-lg flex items-center justify-center group-active:scale-95 transition">
+                <ArrowLeftRight size={19} />
+              </div>
+            </button>
+
+            {/* 4. Pengeluaran / Expense */}
+            <button
+              type="button"
+              onClick={() => { setShowQuickMenu(false); setEditType("expense"); setShowAddTx(true); }}
+              className="flex items-center gap-3 group"
+            >
+              <span className="px-4 py-2 rounded-full bg-[#1D1E20] text-white text-xs font-bold shadow-lg border border-white/10">
+                {tr("Expense", "Pengeluaran")}
+              </span>
+              <div className="w-11 h-11 rounded-full bg-rose-500 text-white shadow-lg flex items-center justify-center group-active:scale-95 transition">
+                <Minus size={20} strokeWidth={2.8} />
+              </div>
+            </button>
+
+            {/* 5. Pemasukan / Income */}
+            <button
+              type="button"
+              onClick={() => { setShowQuickMenu(false); setEditType("income"); setShowAddTx(true); }}
+              className="flex items-center gap-3 group"
+            >
+              <span className="px-4 py-2 rounded-full bg-[#1D1E20] text-white text-xs font-bold shadow-lg border border-white/10">
+                {tr("Income", "Pemasukan")}
+              </span>
+              <div className="w-11 h-11 rounded-full bg-emerald-500 text-white shadow-lg flex items-center justify-center group-active:scale-95 transition">
+                <Plus size={20} strokeWidth={2.8} />
+              </div>
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className="fixed bottom-4 left-4 right-4 z-50">
         <div className="max-w-md mx-auto h-16 px-6 rounded-[32px] bg-[#1D1E20] border border-white/10 shadow-2xl flex justify-between items-center relative">
-          <button onClick={() => setTab("dashboard")} className={`p-2 transition ${tab === "dashboard" ? "text-white scale-110" : "text-neutral-500"}`}><LayoutGrid size={21} /></button>
-          <button onClick={() => setTab("history")} className={`p-2 transition ${tab === "history" ? "text-white scale-110" : "text-neutral-500"}`}><Receipt size={21} /></button>
-          <button onClick={() => setShowAddTx(true)} className="w-14 h-14 -mt-7 rounded-full bg-white text-[#1D1E20] border-4 border-[#1D1E20] shadow-xl flex items-center justify-center hover:scale-105 active:scale-95 transition">
-            <Plus size={26} />
+          <button onClick={() => { setShowQuickMenu(false); setTab("dashboard"); }} className={`p-2 transition ${tab === "dashboard" ? "text-white scale-110" : "text-neutral-500"}`}><LayoutGrid size={21} /></button>
+          <button onClick={() => { setShowQuickMenu(false); setTab("wallet" as TabType); }} className={`p-2 transition ${(tab as string) === "wallet" ? "text-white scale-110" : "text-neutral-500"}`}><Wallet size={21} /></button>
+          <button
+            type="button"
+            onClick={() => setShowQuickMenu(!showQuickMenu)}
+            className="w-14 h-14 -mt-7 rounded-full bg-white text-[#1D1E20] border-4 border-[#1D1E20] shadow-xl flex items-center justify-center hover:scale-105 active:scale-95 transition"
+          >
+            {showQuickMenu ? <X size={24} strokeWidth={2.5} /> : <Plus size={26} strokeWidth={2.5} />}
           </button>
-          <button onClick={() => setTab("goals")} className={`p-2 transition ${tab === "goals" ? "text-white scale-110" : "text-neutral-500"}`}><Target size={21} /></button>
-          <button onClick={() => setTab("analytics")} className={`p-2 transition ${tab === "analytics" ? "text-white scale-110" : "text-neutral-500"}`}><BarChart3 size={21} /></button>
+          <button onClick={() => { setShowQuickMenu(false); setTab("goals"); }} className={`p-2 transition ${tab === "goals" ? "text-white scale-110" : "text-neutral-500"}`}><Target size={21} /></button>
+          <button onClick={() => { setShowQuickMenu(false); setTab("analytics"); }} className={`p-2 transition ${tab === "analytics" ? "text-white scale-110" : "text-neutral-500"}`}><BarChart3 size={21} /></button>
         </div>
       </div>
     </div>

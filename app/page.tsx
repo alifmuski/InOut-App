@@ -1250,21 +1250,7 @@ export default function Home() {
               );
             })()}
 
-            {showTransfer && accounts.length >= 2 && (
-              <form onSubmit={handleTransfer} className={`p-4 rounded-3xl border space-y-2.5 ${cardBg}`}>
-                <p className="text-xs font-extrabold">{tr("Transfer Between Accounts", "Transfer Antar Akun")}</p>
-                <div className="grid grid-cols-2 gap-2">
-                  <select value={tfFrom} onChange={(e) => setTfFrom(e.target.value)} className="px-3 py-2 rounded-xl bg-neutral-500/10 text-xs font-bold">
-                    {accounts.map((a) => (<option key={a.id} value={a.name}>From: {a.name}</option>))}
-                  </select>
-                  <select value={tfTo} onChange={(e) => setTfTo(e.target.value)} className="px-3 py-2 rounded-xl bg-neutral-500/10 text-xs font-bold">
-                    {accounts.map((a) => (<option key={a.id} value={a.name}>To: {a.name}</option>))}
-                  </select>
-                </div>
-                <input type="text" inputMode="numeric" required placeholder={tr("Transfer Amount Rp", "Nominal Transfer Rp")} value={tfAmount} onChange={(e) => setTfAmount(formatThousand(e.target.value))} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
-                <button type="submit" className="w-full bg-[#1D1E20] text-white py-2.5 rounded-xl text-xs font-bold">{tr("Confirm Transfer", "Konfirmasi Transfer")}</button>
-              </form>
-            )}
+            
 
             
 
@@ -2353,6 +2339,68 @@ export default function Home() {
               {tr("Cancel", "Batal")}
             </button>
           </form>
+          </div>
+        </div>
+      )}
+
+            {showTransfer && (
+        <div
+          onClick={() => setShowTransfer(false)}
+          className="fixed inset-0 z-[60] bg-black/50 backdrop-blur-sm flex items-center justify-center p-5 transition-opacity"
+        >
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md">
+            {accounts.length < 2 ? (
+              <div className={`w-full max-w-md p-5 rounded-[30px] border space-y-3 shadow-2xl text-center ${cardBg}`}>
+                <h3 className="text-base font-extrabold">{tr("Transfer Between Accounts", "Transfer Antar Akun")}</h3>
+                <p className="text-xs text-neutral-400">
+                  {tr("You need at least 2 accounts to make a transfer.", "Anda memerlukan minimal 2 akun untuk melakukan transfer.")}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setShowTransfer(false)}
+                  className="w-full py-2.5 rounded-xl bg-[#1D1E20] text-white text-xs font-bold"
+                >
+                  {tr("Close", "Tutup")}
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleTransfer} className={`w-full max-w-md p-5 rounded-[30px] border space-y-3 shadow-2xl ${cardBg}`}>
+            <div className="flex justify-between items-center pb-1">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-full bg-blue-600/15 text-blue-600 flex items-center justify-center">
+                  <ArrowLeftRight size={15} />
+                </div>
+                <h3 className="text-base font-extrabold">{tr("Transfer Between Accounts", "Transfer Antar Akun")}</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowTransfer(false)}
+                className="p-1.5 rounded-full bg-neutral-500/10 text-neutral-400 hover:text-neutral-600"
+              >
+                <X size={16} />
+              </button>
+            </div>
+                
+                <div className="grid grid-cols-2 gap-2">
+                  <select value={tfFrom} onChange={(e) => setTfFrom(e.target.value)} className="px-3 py-2 rounded-xl bg-neutral-500/10 text-xs font-bold">
+                    {accounts.map((a) => (<option key={a.id} value={a.name}>From: {a.name}</option>))}
+                  </select>
+                  <select value={tfTo} onChange={(e) => setTfTo(e.target.value)} className="px-3 py-2 rounded-xl bg-neutral-500/10 text-xs font-bold">
+                    {accounts.map((a) => (<option key={a.id} value={a.name}>To: {a.name}</option>))}
+                  </select>
+                </div>
+                <input type="text" inputMode="numeric" required placeholder={tr("Transfer Amount Rp", "Nominal Transfer Rp")} value={tfAmount} onChange={(e) => setTfAmount(formatThousand(e.target.value))} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
+                <button type="submit" className="w-full bg-[#1D1E20] text-white py-2.5 rounded-xl text-xs font-bold">{tr("Confirm Transfer", "Konfirmasi Transfer")}</button>
+              
+            <button
+              type="button"
+              onClick={() => setShowTransfer(false)}
+              className="w-full py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold opacity-80 hover:opacity-100"
+            >
+              {tr("Cancel", "Batal")}
+            </button>
+          </form>
+            )}
           </div>
         </div>
       )}

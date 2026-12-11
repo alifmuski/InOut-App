@@ -304,6 +304,9 @@ export default function Home() {
     const color = darkMode ? "#121316" : "#F6F7F9";
     document.documentElement.style.backgroundColor = color;
     document.body.style.backgroundColor = color;
+    document.documentElement.style.overflowX = "hidden";
+    document.body.style.overflowX = "hidden";
+    document.body.style.overscrollBehaviorX = "none";
     document.documentElement.style.colorScheme = darkMode ? "dark" : "light";
     document.querySelectorAll("meta[name=theme-color]").forEach((m) => m.remove());
     const meta = document.createElement("meta");
@@ -794,7 +797,7 @@ export default function Home() {
 
   if (!authChecking && user && accounts.length === 0) {
     return (
-      <div className={`min-h-screen flex items-center justify-center p-5 ${bgMain}`}>
+      <div className={`min-h-screen flex items-center justify-center p-5 overflow-x-hidden overscroll-x-none ${bgMain}`}>
         <form onSubmit={saveOnboardingAccounts} className={`w-full max-w-sm p-6 rounded-[32px] border shadow-xl space-y-4 ${cardBg}`}>
           <div>
             <p className="text-[11px] font-bold text-emerald-600">{tr("Step 1 of 1 • Initial Balance", "Langkah 1 dari 1 • Saldo Awal")}</p>
@@ -826,7 +829,7 @@ export default function Home() {
   }
 
   return (
-    <div className={`min-h-screen w-full pb-36 transition-colors ${bgMain}`}>
+    <div className={`min-h-screen w-full pb-36 transition-colors overflow-x-hidden overscroll-x-none ${bgMain}`}>
       <div className="max-w-lg mx-auto px-5 pt-6 space-y-5">
         <div className="flex justify-between items-center">
           <div><p className="text-[11px] text-neutral-400 font-bold">InOut</p><h1 className="text-xl font-extrabold tracking-tight capitalize">Hi, {userName}</h1></div>
@@ -2839,7 +2842,7 @@ export default function Home() {
         </div>
       </div>
 
-      <div className="fixed bottom-4 left-4 right-4 z-50">
+      <div className="fixed bottom-4 left-4 right-4 z-50 transform-gpu">
         <div className="max-w-md mx-auto h-16 px-6 rounded-[32px] bg-[#1D1E20] border border-white/10 shadow-2xl flex justify-between items-center relative">
           <button onClick={() => { setShowQuickMenu(false); setTab("dashboard"); }} className={`p-2 transition ${tab === "dashboard" ? "text-white scale-110" : "text-neutral-500"}`}><LayoutGrid size={21} /></button>
           <button onClick={() => { setShowQuickMenu(false); setTab("wallet" as TabType); }} className={`p-2 transition ${(tab as string) === "wallet" ? "text-white scale-110" : "text-neutral-500"}`}><Wallet size={21} /></button>

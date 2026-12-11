@@ -603,7 +603,7 @@ export default function Home() {
         <div className="flex items-center gap-3 pt-2">
           <img src="/icon-512.png" alt="InOut" className="w-10 h-10 rounded-xl border border-white/15" />
           <div className="leading-tight text-sm">
-            <p className="text-neutral-300 font-medium">Welcome to</p>
+            <p className="text-neutral-300 font-medium">{tr("Welcome to", "Selamat datang di")}</p>
             <p className="font-extrabold text-white">InOut!</p>
           </div>
         </div>
@@ -624,7 +624,7 @@ export default function Home() {
           <div className="text-center space-y-1"><img src="/icon-512.png" alt="InOut" className="w-12 h-12 rounded-2xl mx-auto" /><h1 className="text-xl font-extrabold">InOut</h1></div>
           {authError && <p className="text-xs bg-rose-50 text-rose-600 p-2.5 rounded-xl text-center">{authError}</p>}
           <input type="email" required placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full px-4 py-3 rounded-2xl bg-[#F6F7F9] text-sm" />
-          <input type="password" required placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full px-4 py-3 rounded-2xl bg-[#F6F7F9] text-sm" />
+          <input type="password" required placeholder={tr("Password", "Kata Sandi")} value={password} onChange={(e) => setPassword(e.target.value)} className="w-full px-4 py-3 rounded-2xl bg-[#F6F7F9] text-sm" />
           <button type="submit" className="w-full bg-[#1D1E20] text-white font-bold py-3 rounded-2xl text-sm">{isSignUp ? "Create Account" : "Sign In"}</button>
           <p className="text-center text-xs text-neutral-400"><button type="button" onClick={() => setIsSignUp(!isSignUp)} className="font-bold text-[#1D1E20] underline">{isSignUp ? "Sign In" : "Sign Up Free"}</button></p>
         </form>
@@ -637,7 +637,7 @@ export default function Home() {
       <div className="min-h-screen flex items-center justify-center bg-[#1D1E20] text-white p-6">
         <div className="w-full max-w-xs text-center space-y-5">
           <div className="w-14 h-14 rounded-full bg-white/10 flex items-center justify-center mx-auto"><Lock size={24} /></div>
-          <div><h1 className="text-xl font-extrabold">InOut Locked</h1><p className="text-xs text-neutral-400 mt-1">Masukkan 4-digit PIN untuk membuka</p></div>
+          <h1 className="text-xl font-bold">{tr("InOut Locked", "InOut Terkunci")}</h1><p className="text-xs text-neutral-400 mt-1">{tr("Enter 4-digit PIN to unlock", "Masukkan 4-digit PIN untuk membuka")}</p>
           <input type="password" inputMode="numeric" maxLength={4} value={pinInput} onChange={(e) => { const v = e.target.value; setPinInput(v); if (v === appPin) { setIsLocked(false); setPinInput(""); } }} placeholder="••••" className="w-full text-center tracking-[0.6em] text-2xl font-extrabold py-3.5 rounded-2xl bg-white/10 focus:outline-none" />
           {biometricId && (
             <button type="button" onClick={unlockWithFingerprint} className="w-full py-3 rounded-2xl bg-emerald-600 text-white text-xs font-bold flex items-center justify-center gap-2">
@@ -721,29 +721,29 @@ export default function Home() {
       <div className={`min-h-screen flex items-center justify-center p-5 ${bgMain}`}>
         <form onSubmit={saveOnboardingAccounts} className={`w-full max-w-sm p-6 rounded-[32px] border shadow-xl space-y-4 ${cardBg}`}>
           <div>
-            <p className="text-[11px] font-bold text-emerald-600">Step 1 of 1 • Initial Balance</p>
-            <h1 className="text-xl font-extrabold mt-0.5">Set Your Starting Balances</h1>
-            <p className="text-xs text-neutral-400 mt-1">Enter your current money so your Net Balance and Cashflow stay accurate.</p>
+            <p className="text-[11px] font-bold text-emerald-600">{tr("Step 1 of 1 • Initial Balance", "Langkah 1 dari 1 • Saldo Awal")}</p>
+            <h1 className="text-xl font-extrabold mt-0.5">{tr("Set Your Starting Balances", "Atur Saldo Awal Anda")}</h1>
+            <p className="text-xs text-neutral-400 mt-1">{tr("Enter your current money so your Net Balance and Cashflow stay accurate.", "Masukkan saldo Anda saat ini agar Saldo Bersih dan Arus Kas akurat.")}</p>
           </div>
           <div className="space-y-1">
-            <label className="text-[11px] font-bold text-neutral-400">Cash on Hand (Required)</label>
+            <label className="text-[11px] font-bold text-neutral-400">{tr("Cash on Hand (Required)", "Uang Tunai (Wajib)")}</label>
             <input type="text" inputMode="numeric" required placeholder="Rp 500.000" value={obCash} onChange={(e) => setObCash(formatThousand(e.target.value))} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold focus:outline-none" />
           </div>
           <div className="space-y-1">
-            <label className="text-[11px] font-bold text-neutral-400">Primary Bank (Optional)</label>
+            <label className="text-[11px] font-bold text-neutral-400">{tr("Primary Bank (Optional)", "Bank Utama (Opsional)")}</label>
             <div className="grid grid-cols-2 gap-2">
-              <input type="text" placeholder="Bank (e.g. BCA)" value={obBankName} onChange={(e) => setObBankName(e.target.value)} className="px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs focus:outline-none" />
-              <input type="text" inputMode="numeric" placeholder="Balance Rp" value={obBankBal} onChange={(e) => setObBankBal(formatThousand(e.target.value))} className="px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold focus:outline-none" />
+              <input type="text" placeholder={tr("Bank (e.g. BCA)", "Bank (cth. BCA)")} value={obBankName} onChange={(e) => setObBankName(e.target.value)} className="px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs focus:outline-none" />
+              <input type="text" inputMode="numeric" placeholder={tr("Balance Rp", "Saldo Rp")} value={obBankBal} onChange={(e) => setObBankBal(formatThousand(e.target.value))} className="px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold focus:outline-none" />
             </div>
           </div>
           <div className="space-y-1">
-            <label className="text-[11px] font-bold text-neutral-400">Primary E-Wallet (Optional)</label>
+            <label className="text-[11px] font-bold text-neutral-400">{tr("Primary E-Wallet (Optional)", "E-Wallet Utama (Opsional)")}</label>
             <div className="grid grid-cols-2 gap-2">
               <input type="text" placeholder="E-Wallet (GoPay)" value={obEwalletName} onChange={(e) => setObEwalletName(e.target.value)} className="px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs focus:outline-none" />
-              <input type="text" inputMode="numeric" placeholder="Balance Rp" value={obEwalletBal} onChange={(e) => setObEwalletBal(formatThousand(e.target.value))} className="px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold focus:outline-none" />
+              <input type="text" inputMode="numeric" placeholder={tr("Balance Rp", "Saldo Rp")} value={obEwalletBal} onChange={(e) => setObEwalletBal(formatThousand(e.target.value))} className="px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold focus:outline-none" />
             </div>
           </div>
-          <button type="submit" className="w-full bg-[#1D1E20] text-white py-3 rounded-2xl text-xs font-bold">Save &amp; Open Dashboard</button>
+          <button type="submit" className="w-full bg-[#1D1E20] text-white py-3 rounded-2xl text-xs font-bold">{tr("Save &amp; Open Dashboard", "Simpan & Buka Beranda")}</button>
         </form>
       </div>
     );
@@ -777,7 +777,7 @@ export default function Home() {
             <div className="space-y-5">
               <div className="flex justify-between items-center">
                 <button onClick={() => { setSelectedGoal(null); setTab("dashboard"); }} className={`p-2.5 rounded-full border ${cardBg}`}><ChevronLeft size={18} /></button>
-                <span className="font-bold text-sm">Goals Detail</span>
+                <span className="font-bold text-sm">{tr("Goals Detail", "Detail Target")}</span>
                 <button onClick={async () => { await deleteGoal(liveGoal.id); setSelectedGoal(null); setTab("dashboard"); }} className={`p-2.5 rounded-full border text-rose-500 ${cardBg}`}><Trash2 size={16} /></button>
               </div>
 
@@ -786,12 +786,12 @@ export default function Home() {
                   <div className="w-12 h-12 rounded-2xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center">{getGoalIcon(liveGoal.category, liveGoal.subcategory, 22)}</div>
                   <div className="text-right">
                     <span className="inline-block px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-600 text-xs font-extrabold">↑ +{pct}%</span>
-                    <p className="text-[10px] text-neutral-400 mt-1">Progress to target</p>
+                    <p className="text-[10px] text-neutral-400 mt-1">{tr("Progress to target", "Progres menuju target")}</p>
                   </div>
                 </div>
                 <div>
                   <p className="text-[11px] font-bold text-emerald-600">{liveGoal.category || "Savings"} • {liveGoal.subcategory || "General"}</p><h2 className="text-2xl font-extrabold tracking-tight">{liveGoal.title}</h2>
-                  <p className="text-xs text-neutral-400 mt-0.5">Keep saving to reach your target goal</p>
+                  <p className="text-xs text-neutral-400 mt-0.5">{tr("Keep saving to reach your target goal", "Terus menabung untuk mencapai target Anda")}</p>
                 </div>
                 <div className="flex justify-between items-baseline pt-1">
                   <span className="text-lg font-extrabold">Rp {saved.toLocaleString("id-ID")}</span>
@@ -808,7 +808,7 @@ export default function Home() {
 
               <div className={`p-5 rounded-[28px] border space-y-4 ${cardBg}`}>
                 <div>
-                  <h3 className="font-bold text-sm">Saving Analytics</h3>
+                  <h3 className="font-bold text-sm">{tr("Saving Analytics", "Analitik Tabungan")}</h3>
                   <p className="text-xs text-neutral-400 mt-0.5">Average per month <span className="font-extrabold text-neutral-800 dark:text-white">Rp {avgMonth.toLocaleString("id-ID")}</span></p>
                 </div>
                 <div className="grid grid-cols-6 gap-3 items-end h-28 pt-2">
@@ -822,21 +822,21 @@ export default function Home() {
               </div>
 
               <div className="space-y-3">
-                <h3 className="font-bold text-sm">Transactions</h3>
+                <h3 className="font-bold text-sm">{tr("Transactions", "Transaksi")}</h3>
                 <div className={`p-3.5 rounded-2xl border space-y-2 ${cardBg}`}>
                   <div className="flex gap-2">
                     <select value={depositAccMap[liveGoal.id] || accounts[0]?.name || "Cash"} onChange={(e) => setDepositAccMap({ ...depositAccMap, [liveGoal.id]: e.target.value })} className="px-2.5 py-2 rounded-xl bg-neutral-500/10 text-xs font-bold focus:outline-none">
                       {(accounts.length > 0 ? accounts.map((a) => a.name) : ["Cash"]).map((accName) => (<option key={accName} value={accName}>From {accName}</option>))}
                     </select>
-                    <input type="text" inputMode="numeric" placeholder="Amount Rp..." value={depVal} onChange={(e) => setDepositMap({ ...depositMap, [liveGoal.id]: formatThousand(e.target.value) })} className="flex-1 px-3 py-2 rounded-xl bg-neutral-500/10 text-xs focus:outline-none min-w-0" />
+                    <input type="text" inputMode="numeric" placeholder={tr("Amount Rp...", "Nominal Rp...")} value={depVal} onChange={(e) => setDepositMap({ ...depositMap, [liveGoal.id]: formatThousand(e.target.value) })} className="flex-1 px-3 py-2 rounded-xl bg-neutral-500/10 text-xs focus:outline-none min-w-0" />
                   </div>
-                  <button type="button" onClick={async () => { const add = parseNumber(depVal); const srcAcc = depositAccMap[liveGoal.id] || accounts[0]?.name || "Cash"; if (add <= 0) return; const srcBal = accountBalances.find((a) => a.name.toLowerCase() === srcAcc.toLowerCase())?.currentBalance ?? 0; if (netBalance <= 0 || srcBal <= 0 || add > srcBal) { alert(`Saldo ${srcAcc} tidak mencukupi (Tersedia: Rp ${srcBal.toLocaleString("id-ID")}).`); return; } const { error } = await supabase.rpc("allocate_goal_atomic", { p_goal_id: liveGoal.id, p_account_name: srcAcc, p_amount: add, p_mode: "save" }); if (error) { alert(error.message); return; } setDepositMap({ ...depositMap, [liveGoal.id]: "" }); await loadAll(); }} className="w-full bg-[#1D1E20] text-white py-2.5 rounded-xl text-xs font-bold">Transfer from Account to Goal</button>
+                  <button type="button" onClick={async () => { const add = parseNumber(depVal); const srcAcc = depositAccMap[liveGoal.id] || accounts[0]?.name || "Cash"; if (add <= 0) return; const srcBal = accountBalances.find((a) => a.name.toLowerCase() === srcAcc.toLowerCase())?.currentBalance ?? 0; if (netBalance <= 0 || srcBal <= 0 || add > srcBal) { alert(`Saldo ${srcAcc} tidak mencukupi (Tersedia: Rp ${srcBal.toLocaleString("id-ID")}).`); return; } const { error } = await supabase.rpc("allocate_goal_atomic", { p_goal_id: liveGoal.id, p_account_name: srcAcc, p_amount: add, p_mode: "save" }); if (error) { alert(error.message); return; } setDepositMap({ ...depositMap, [liveGoal.id]: "" }); await loadAll(); }} className="w-full bg-[#1D1E20] text-white py-2.5 rounded-xl text-xs font-bold">{tr("Transfer from Account to Goal", "Transfer dari Akun ke Target")}</button>
                 </div>
                 {goalTxs.map((t) => (
                   <div key={t.id} className={`p-3.5 rounded-2xl border flex justify-between items-center ${cardBg}`}>
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 rounded-full bg-emerald-500/15 text-emerald-500 flex items-center justify-center font-bold text-xs">↑</div>
-                      <div><p className="font-bold text-sm">Goal top up</p><p className="text-[11px] text-neutral-400">{liveGoal.title}</p></div>
+                      <div><p className="font-bold text-sm">{tr("Goal top up", "Isi saldo target")}</p><p className="text-[11px] text-neutral-400">{liveGoal.title}</p></div>
                     </div>
                     <p className="font-extrabold text-sm text-emerald-500">+Rp {Number(t.amount).toLocaleString("id-ID")}</p>
                   </div>
@@ -908,7 +908,7 @@ export default function Home() {
             <form onSubmit={handleUpdateProfile} className="space-y-2.5 border-b border-neutral-500/10 pb-4">
               <p className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider">{tr("Profile & Security", "Profil & Keamanan")}</p>
               <div className="space-y-1">
-                <label className="text-[11px] font-bold text-neutral-400">Username</label>
+                <label className="text-[11px] font-bold text-neutral-400">{tr("Username", "Nama Pengguna")}</label>
                 <input type="text" placeholder={tr("Your display name", "Nama tampilan Anda")} value={newUsername} onChange={(e) => setNewUsername(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold focus:outline-none" />
               </div>
               <div className="space-y-1">
@@ -935,10 +935,10 @@ export default function Home() {
 
             <div className="space-y-2.5 pt-1">
               <p className="text-[11px] font-bold text-rose-500 uppercase tracking-wider">{tr("Danger Zone", "Zona Berbahaya")}</p>
-              <p className="text-[11px] text-neutral-400">Deleting your account permanently removes all transactions, accounts, budgets, and goals.</p>
+              <p className="text-[11px] text-neutral-400">{tr("Deleting your account permanently removes all transactions, accounts, budgets, and goals.", "Menghapus akun akan menghapus permanen semua transaksi, akun, anggaran, dan target.")}</p>
               <div className="flex gap-2">
-                <input type="text" placeholder="Type DELETE" value={deleteConfirmText} onChange={(e) => setDeleteConfirmText(e.target.value)} className="flex-1 px-3.5 py-2 rounded-xl bg-rose-500/10 text-xs font-bold text-rose-500 focus:outline-none" />
-                <button type="button" onClick={handleDeleteUserAccount} className="bg-rose-500 text-white px-4 py-2 rounded-xl text-xs font-bold shrink-0">Delete Account</button>
+                <input type="text" placeholder={tr("Type DELETE", "Ketik DELETE")} value={deleteConfirmText} onChange={(e) => setDeleteConfirmText(e.target.value)} className="flex-1 px-3.5 py-2 rounded-xl bg-rose-500/10 text-xs font-bold text-rose-500 focus:outline-none" />
+                <button type="button" onClick={handleDeleteUserAccount} className="bg-rose-500 text-white px-4 py-2 rounded-xl text-xs font-bold shrink-0">{tr("Delete Account", "Hapus Akun")}</button>
               </div>
             </div>
 
@@ -979,7 +979,7 @@ export default function Home() {
 
             {showTransfer && accounts.length >= 2 && (
               <form onSubmit={handleTransfer} className={`p-4 rounded-3xl border space-y-2.5 ${cardBg}`}>
-                <p className="text-xs font-extrabold">Transfer Between Accounts</p>
+                <p className="text-xs font-extrabold">{tr("Transfer Between Accounts", "Transfer Antar Akun")}</p>
                 <div className="grid grid-cols-2 gap-2">
                   <select value={tfFrom} onChange={(e) => setTfFrom(e.target.value)} className="px-3 py-2 rounded-xl bg-neutral-500/10 text-xs font-bold">
                     {accounts.map((a) => (<option key={a.id} value={a.name}>From: {a.name}</option>))}
@@ -988,8 +988,8 @@ export default function Home() {
                     {accounts.map((a) => (<option key={a.id} value={a.name}>To: {a.name}</option>))}
                   </select>
                 </div>
-                <input type="text" inputMode="numeric" required placeholder="Transfer Amount Rp" value={tfAmount} onChange={(e) => setTfAmount(formatThousand(e.target.value))} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
-                <button type="submit" className="w-full bg-[#1D1E20] text-white py-2.5 rounded-xl text-xs font-bold">Confirm Transfer</button>
+                <input type="text" inputMode="numeric" required placeholder={tr("Transfer Amount Rp", "Nominal Transfer Rp")} value={tfAmount} onChange={(e) => setTfAmount(formatThousand(e.target.value))} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
+                <button type="submit" className="w-full bg-[#1D1E20] text-white py-2.5 rounded-xl text-xs font-bold">{tr("Confirm Transfer", "Konfirmasi Transfer")}</button>
               </form>
             )}
 
@@ -1001,17 +1001,17 @@ export default function Home() {
                   ))}
                 </div>
                 <div className="grid grid-cols-3 gap-2">
-                  <input type="text" required placeholder="Account Name" value={accName} onChange={(e) => setAccName(e.target.value)} className="px-3 py-2 rounded-xl bg-neutral-500/10 text-xs" />
-                  <select value={accType} onChange={(e) => setAccType(e.target.value)} className="px-3 py-2 rounded-xl bg-neutral-500/10 text-xs"><option value="Bank">Bank</option><option value="E-Wallet">E-Wallet</option><option value="Cash">Cash</option></select>
-                  <input type="text" inputMode="numeric" required placeholder="Initial Rp" value={accInit} onChange={(e) => setAccInit(formatThousand(e.target.value))} className="px-3 py-2 rounded-xl bg-neutral-500/10 text-xs" />
+                  <input type="text" required placeholder={tr("Account Name", "Nama Akun")} value={accName} onChange={(e) => setAccName(e.target.value)} className="px-3 py-2 rounded-xl bg-neutral-500/10 text-xs" />
+                  <select value={accType} onChange={(e) => setAccType(e.target.value)} className="px-3 py-2 rounded-xl bg-neutral-500/10 text-xs"><option value="Bank">{tr("Bank", "Bank")}</option><option value="E-Wallet">{tr("E-Wallet", "E-Wallet")}</option><option value="Cash">{tr("Cash", "Tunai")}</option></select>
+                  <input type="text" inputMode="numeric" required placeholder={tr("Initial Rp", "Awal Rp")} value={accInit} onChange={(e) => setAccInit(formatThousand(e.target.value))} className="px-3 py-2 rounded-xl bg-neutral-500/10 text-xs" />
                 </div>
-                <button type="submit" className="w-full bg-[#1D1E20] text-white py-2 rounded-xl text-xs font-bold">Save Account</button>
+                <button type="submit" className="w-full bg-[#1D1E20] text-white py-2 rounded-xl text-xs font-bold">{tr("Save Account", "Simpan Akun")}</button>
               </form>
             )}
 
             <div className={`p-4 rounded-[28px] border space-y-3 ${cardBg}`}>
               <div className="flex justify-between items-center gap-2">
-                <h3 className="font-extrabold text-sm">Cashflow Health</h3>
+                <h3 className="font-extrabold text-sm">{tr("Cashflow Health", "Kesehatan Arus Kas")}</h3>
                 <span className={`px-3 py-1 rounded-full text-[11px] font-extrabold whitespace-nowrap shrink-0 ${healthStatus.badge}`}>
                   {healthStatus.label}
                 </span>
@@ -1027,7 +1027,7 @@ export default function Home() {
             <div className={`p-5 rounded-[28px] border space-y-4 ${cardBg}`}>
               <div className="flex justify-between items-start">
                 <div>
-                  <h3 className="font-extrabold text-sm">7-Day Spending</h3>
+                  <h3 className="font-extrabold text-sm">{tr("7-Day Spending", "Pengeluaran 7 Hari")}</h3>
                   <p className="text-[11px] text-neutral-400 mt-0.5">
                     Highest: {total7Days > 0 ? highest7Day.fullDay : "-"}
                   </p>
@@ -1058,12 +1058,12 @@ export default function Home() {
 
             <div className="space-y-3">
               <div className="flex justify-between items-center">
-                <h3 className="font-bold text-sm">Your goals</h3>
+                <h3 className="font-bold text-sm">{tr("Your goals", "Target Anda")}</h3>
                 <button onClick={() => setTab("goals")} className="text-xs text-neutral-400 font-semibold">{tr("View all >", "Lihat semua >")}</button>
               </div>
               {goals.length === 0 && (
                 <div onClick={() => setTab("goals")} className={`p-4 rounded-3xl border text-center cursor-pointer ${cardBg}`}>
-                  <p className="text-xs text-neutral-400">No goals yet. Tap to create your first goal +</p>
+                  <p className="text-xs text-neutral-400">{tr("No goals yet. Tap to create your first goal +", "Belum ada target. Ketuk untuk membuat target pertama +")}</p>
                 </div>
               )}
               {goals.slice(0, 2).map((g, idx) => {
@@ -1117,15 +1117,15 @@ export default function Home() {
           <div className="space-y-3">
             <h2 className="font-extrabold text-base">Transactions ({filteredTx.length})</h2>
             <div className="flex gap-2">
-              <div className={`flex-1 flex items-center gap-2 px-3.5 py-2.5 rounded-full border ${cardBg}`}><Search size={14} className="text-neutral-400" /><input type="text" placeholder="Search note, category, account..." value={search} onChange={(e) => setSearch(e.target.value)} className="bg-transparent text-xs w-full focus:outline-none" /></div>
-              <select value={filterType} onChange={(e) => setFilterType(e.target.value)} className={`px-3.5 py-2.5 rounded-full border text-xs font-bold ${cardBg}`}><option value="all">{tr("All", "Semua")}</option><option value="income">{tr("Income", "Pemasukan")}</option><option value="expense">{tr("Expense", "Pengeluaran")}</option><option value="transfer">Transfers</option></select>
+              <div className={`flex-1 flex items-center gap-2 px-3.5 py-2.5 rounded-full border ${cardBg}`}><Search size={14} className="text-neutral-400" /><input type="text" placeholder={tr("Search note, category, account...", "Cari catatan, kategori, akun...")} value={search} onChange={(e) => setSearch(e.target.value)} className="bg-transparent text-xs w-full focus:outline-none" /></div>
+              <select value={filterType} onChange={(e) => setFilterType(e.target.value)} className={`px-3.5 py-2.5 rounded-full border text-xs font-bold ${cardBg}`}><option value="all">{tr("All", "Semua")}</option><option value="income">{tr("Income", "Pemasukan")}</option><option value="expense">{tr("Expense", "Pengeluaran")}</option><option value="transfer">{tr("Transfers", "Transfer")}</option></select>
             </div>
             <div className="flex gap-1.5 overflow-x-auto pb-1">
               {[{ id: "all", label: "All Time" }, { id: "today", label: "Today" }, { id: "week", label: "Last 7 Days" }, { id: "this_month", label: "This Month" }, { id: "last_month", label: "Last Month" }].map((p) => (
                 <button key={p.id} onClick={() => setDateFilter(p.id as typeof dateFilter)} className={`px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 border ${dateFilter === p.id ? "bg-[#1D1E20] text-white" : cardBg}`}>{p.label}</button>
               ))}
             </div>
-            {filteredTx.length === 0 && <p className="text-xs text-neutral-400 text-center py-6">No transactions in this period.</p>}
+            {filteredTx.length === 0 && <p className="text-xs text-neutral-400 text-center py-6">{tr("No transactions in this period.", "Belum ada transaksi di periode ini.")}</p>}
             {filteredTx.map((t) => (
               <div key={t.id} className={`p-3.5 rounded-2xl border flex justify-between items-center ${cardBg}`}>
                 <div onClick={() => setDetailTx(t)} className="flex items-center gap-3 min-w-0 flex-1 cursor-pointer"><div className="w-10 h-10 rounded-2xl bg-neutral-500/10 flex items-center justify-center shrink-0">{getCategoryIcon(t.category)}</div><div className="truncate"><p className="font-bold text-sm truncate">{t.note}</p><p className="text-[11px] text-neutral-400">{t.category} • {t.account || "Cash"} • {new Date(t.created_at).toLocaleDateString("en-GB")}</p></div></div>
@@ -1149,14 +1149,14 @@ export default function Home() {
             <div className="flex justify-between items-center">
               <div>
                 <h2 className="font-extrabold text-base">{tr("Goals", "Target")}</h2>
-                <p className="text-[11px] text-neutral-400">Target savings &amp; allocations</p>
+                <p className="text-[11px] text-neutral-400">{tr("Target savings &amp; allocations", "Target tabungan & alokasi")}</p>
               </div>
               <button onClick={() => setShowAddGoal(!showAddGoal)} className="bg-[#1D1E20] text-white px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1"><Plus size={14} /> Add Goal</button>
             </div>
             {goalError && <p className="text-xs bg-rose-50 text-rose-600 p-3 rounded-2xl">{goalError}</p>}
             {showAddGoal && (
               <form onSubmit={addGoal} className={`p-4 rounded-3xl border space-y-2.5 ${cardBg}`}>
-                <input type="text" required placeholder="Goal Title (e.g. Bali Trip, MacBook)" value={gTitle} onChange={(e) => setGTitle(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
+                <input type="text" required placeholder={tr("Goal Title (e.g. Bali Trip, MacBook)", "Nama Target (cth. Liburan Bali, MacBook)")} value={gTitle} onChange={(e) => setGTitle(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
                 <div className="flex items-center gap-2.5 p-2.5 rounded-2xl bg-neutral-500/5">
                   <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center shrink-0">
                     {getGoalIcon(gCat, gSubcat, 18)}
@@ -1174,7 +1174,7 @@ export default function Home() {
                     {(GOAL_CATEGORIES[gCat] || ["General"]).map((sc) => (<option key={sc} value={sc}>{sc}</option>))}
                   </select>
                 </div>
-                <input type="text" inputMode="numeric" required placeholder="Target Rp (e.g. 10.000.000)" value={gTarget} onChange={(e) => setGTarget(formatThousand(e.target.value))} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
+                <input type="text" inputMode="numeric" required placeholder={tr("Target Rp (e.g. 10.000.000)", "Target Rp (cth. 10.000.000)")} value={gTarget} onChange={(e) => setGTarget(formatThousand(e.target.value))} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
                 <button type="submit" className="w-full bg-[#1D1E20] text-white py-2.5 rounded-xl text-xs font-bold">{tr("Create Goal", "Buat Target")}</button>
               </form>
             )}
@@ -1203,13 +1203,13 @@ export default function Home() {
                     <div className="w-full h-2.5 bg-neutral-500/15 rounded-full overflow-hidden"><div className="h-full bg-emerald-500 rounded-full transition-all" style={{ width: `${Number(g.saved_amount) > 0 ? Math.max(pct, 6) : 0}%` }} /></div>
                     <div className="flex gap-1.5 pt-1">
                       <select value={goalActionMap[g.id] || "save"} onChange={(e) => setGoalActionMap({ ...goalActionMap, [g.id]: e.target.value as "save" | "withdraw" })} className="px-2 py-1.5 rounded-xl bg-neutral-500/10 text-[11px] font-bold">
-                        <option value="save">Save</option><option value="withdraw">Withdraw</option>
+                        <option value="save">{tr("Save", "Simpan")}</option><option value="withdraw">{tr("Withdraw", "Tarik")}</option>
                       </select>
                       <select value={depositAccMap[g.id] || accounts[0]?.name || "Cash"} onChange={(e) => setDepositAccMap({ ...depositAccMap, [g.id]: e.target.value })} className="px-2 py-1.5 rounded-xl bg-neutral-500/10 text-[11px] font-bold">
                         {(accounts.length > 0 ? accounts.map((a) => a.name) : ["Cash"]).map((accName) => (<option key={accName} value={accName}>{accName}</option>))}
                       </select>
-                      <input type="text" inputMode="numeric" placeholder="Amount Rp" value={depVal} onChange={(e) => setDepositMap({ ...depositMap, [g.id]: formatThousand(e.target.value) })} className="flex-1 px-2.5 py-1.5 rounded-xl bg-neutral-500/10 text-xs min-w-0" />
-                      <button type="button" onClick={async () => { setGoalError(""); const amt = parseNumber(depVal); const acc = depositAccMap[g.id] || accounts[0]?.name || "Cash"; const mode = goalActionMap[g.id] || "save"; if (amt <= 0) return; if (mode === "save") { const srcBal = accountBalances.find((a) => a.name.toLowerCase() === acc.toLowerCase())?.currentBalance ?? 0; if (netBalance <= 0 || srcBal <= 0 || amt > srcBal) { setGoalError(`Saldo ${acc} tidak mencukupi (Tersedia: Rp ${srcBal.toLocaleString("id-ID")}).`); return; } } const { error } = await supabase.rpc("allocate_goal_atomic", { p_goal_id: g.id, p_account_name: acc, p_amount: amt, p_mode: mode }); if (error) { setGoalError(error.message); return; } setDepositMap({ ...depositMap, [g.id]: "" }); await loadAll(); }} className="bg-[#1D1E20] text-white px-3 py-1.5 rounded-xl text-xs font-bold shrink-0">Go</button>
+                      <input type="text" inputMode="numeric" placeholder={tr("Amount Rp", "Nominal Rp")} value={depVal} onChange={(e) => setDepositMap({ ...depositMap, [g.id]: formatThousand(e.target.value) })} className="flex-1 px-2.5 py-1.5 rounded-xl bg-neutral-500/10 text-xs min-w-0" />
+                      <button type="button" onClick={async () => { setGoalError(""); const amt = parseNumber(depVal); const acc = depositAccMap[g.id] || accounts[0]?.name || "Cash"; const mode = goalActionMap[g.id] || "save"; if (amt <= 0) return; if (mode === "save") { const srcBal = accountBalances.find((a) => a.name.toLowerCase() === acc.toLowerCase())?.currentBalance ?? 0; if (netBalance <= 0 || srcBal <= 0 || amt > srcBal) { setGoalError(`Saldo ${acc} tidak mencukupi (Tersedia: Rp ${srcBal.toLocaleString("id-ID")}).`); return; } } const { error } = await supabase.rpc("allocate_goal_atomic", { p_goal_id: g.id, p_account_name: acc, p_amount: amt, p_mode: mode }); if (error) { setGoalError(error.message); return; } setDepositMap({ ...depositMap, [g.id]: "" }); await loadAll(); }} className="bg-[#1D1E20] text-white px-3 py-1.5 rounded-xl text-xs font-bold shrink-0">{tr("Go", "Lanjut")}</button>
                     </div>
                   </div>
                 );
@@ -1218,8 +1218,8 @@ export default function Home() {
 
             <div className="flex justify-between items-center pt-2 border-t border-neutral-500/10">
               <div>
-                <h2 className="font-extrabold text-base">Monthly Budgets</h2>
-                <p className="text-[11px] text-neutral-400">Spending limits by category</p>
+                <h2 className="font-extrabold text-base">{tr("Monthly Budgets", "Anggaran Bulanan")}</h2>
+                <p className="text-[11px] text-neutral-400">{tr("Spending limits by category", "Batas pengeluaran per kategori")}</p>
               </div>
               <button onClick={() => setShowAddBudget(!showAddBudget)} className="bg-[#1D1E20] text-white px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1"><Plus size={14} /> Add Budget</button>
             </div>
@@ -1243,8 +1243,8 @@ export default function Home() {
                     {(BUDGET_SUBCATEGORIES[bCat] || ["General"]).map((sc) => (<option key={sc} value={sc}>{sc}</option>))}
                   </select>
                 </div>
-                <input type="text" inputMode="numeric" required placeholder="Monthly Limit Rp (e.g. 2.000.000)" value={bLimit} onChange={(e) => setBLimit(formatThousand(e.target.value))} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
-                <button type="submit" className="w-full bg-[#1D1E20] text-white py-2.5 rounded-xl text-xs font-bold">Create Budget</button>
+                <input type="text" inputMode="numeric" required placeholder={tr("Monthly Limit Rp (e.g. 2.000.000)", "Batas Bulanan Rp (cth. 2.000.000)")} value={bLimit} onChange={(e) => setBLimit(formatThousand(e.target.value))} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
+                <button type="submit" className="w-full bg-[#1D1E20] text-white py-2.5 rounded-xl text-xs font-bold">{tr("Create Budget", "Buat Anggaran")}</button>
               </form>
             )}
 
@@ -1288,8 +1288,8 @@ export default function Home() {
 
             <div className="flex justify-between items-center pt-2 border-t border-neutral-500/10">
               <div>
-                <h2 className="font-extrabold text-base">Recurring Schedule</h2>
-                <p className="text-[11px] text-neutral-400">Auto-recorded monthly bills &amp; salary</p>
+                <h2 className="font-extrabold text-base">{tr("Recurring Schedule", "Jadwal Rutin")}</h2>
+                <p className="text-[11px] text-neutral-400">{tr("Auto-recorded monthly bills &amp; salary", "Tagihan & gaji bulanan otomatis")}</p>
               </div>
               <button onClick={() => setShowAddRec(!showAddRec)} className="bg-[#1D1E20] text-white px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1"><Plus size={14} /> Add Rule</button>
             </div>
@@ -1300,10 +1300,10 @@ export default function Home() {
                   <button type="button" onClick={() => setRType("expense")} className={`py-2 rounded-xl text-xs font-bold ${rType === "expense" ? "bg-rose-500 text-white" : "bg-neutral-500/10"}`}>{tr("Expense", "Pengeluaran")}</button>
                   <button type="button" onClick={() => setRType("income")} className={`py-2 rounded-xl text-xs font-bold ${rType === "income" ? "bg-emerald-600 text-white" : "bg-neutral-500/10"}`}>{tr("Income", "Pemasukan")}</button>
                 </div>
-                <input type="text" required placeholder="Title (e.g. Wi-Fi, Monthly Salary)" value={rNote} onChange={(e) => setRNote(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
+                <input type="text" required placeholder={tr("Title (e.g. Wi-Fi, Monthly Salary)", "Judul (cth. Wi-Fi, Gaji Bulanan)")} value={rNote} onChange={(e) => setRNote(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
                 <div className="grid grid-cols-2 gap-2">
-                  <input type="text" inputMode="numeric" required placeholder="Amount Rp" value={rAmount} onChange={(e) => setRAmount(formatThousand(e.target.value))} className="px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
-                  <input type="number" min={1} max={28} required placeholder="Day (1-28)" value={rDay} onChange={(e) => setRDay(e.target.value)} className="px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
+                  <input type="text" inputMode="numeric" required placeholder={tr("Amount Rp", "Nominal Rp")} value={rAmount} onChange={(e) => setRAmount(formatThousand(e.target.value))} className="px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
+                  <input type="number" min={1} max={28} required placeholder={tr("Day (1-28)", "Tanggal (1-28)")} value={rDay} onChange={(e) => setRDay(e.target.value)} className="px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <select value={rCat} onChange={(e) => setRCat(e.target.value)} className="px-3 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold">
@@ -1313,7 +1313,7 @@ export default function Home() {
                     {["Cash", ...accounts.map((a) => a.name)].filter((v, i, a) => a.indexOf(v) === i).map((acc) => (<option key={acc} value={acc}>{acc}</option>))}
                   </select>
                 </div>
-                <button type="submit" className="w-full bg-[#1D1E20] text-white py-2.5 rounded-xl text-xs font-bold">Save Recurring Rule</button>
+                <button type="submit" className="w-full bg-[#1D1E20] text-white py-2.5 rounded-xl text-xs font-bold">{tr("Save Recurring Rule", "Simpan Jadwal Rutin")}</button>
               </form>
             )}
 
@@ -1334,8 +1334,8 @@ export default function Home() {
 
             <div className="flex justify-between items-center pt-2 border-t border-neutral-500/10">
               <div>
-                <h2 className="font-extrabold text-base">Debts &amp; Split Bills</h2>
-                <p className="text-[11px] text-neutral-400">Track money lent or owed</p>
+                <h2 className="font-extrabold text-base">{tr("Debts &amp; Split Bills", "Hutang & Patungan")}</h2>
+                <p className="text-[11px] text-neutral-400">{tr("Track money lent or owed", "Catat uang dipinjamkan atau hutang")}</p>
               </div>
               <button onClick={() => setShowAddDebt(!showAddDebt)} className="bg-[#1D1E20] text-white px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1"><Plus size={14} /> Add</button>
             </div>
@@ -1343,20 +1343,20 @@ export default function Home() {
             {showAddDebt && (
               <form onSubmit={addDebtItem} className={`p-4 rounded-3xl border space-y-2.5 ${cardBg}`}>
                 <div className="grid grid-cols-2 gap-2">
-                  <button type="button" onClick={() => setDKind("receivable")} className={`py-2 rounded-xl text-xs font-bold ${dKind === "receivable" ? "bg-emerald-600 text-white" : "bg-neutral-500/10"}`}>Receivable (Split Bill)</button>
-                  <button type="button" onClick={() => setDKind("debt")} className={`py-2 rounded-xl text-xs font-bold ${dKind === "debt" ? "bg-rose-500 text-white" : "bg-neutral-500/10"}`}>My Debt</button>
+                  <button type="button" onClick={() => setDKind("receivable")} className={`py-2 rounded-xl text-xs font-bold ${dKind === "receivable" ? "bg-emerald-600 text-white" : "bg-neutral-500/10"}`}>{tr("Receivable (Split Bill)", "Piutang (Patungan)")}</button>
+                  <button type="button" onClick={() => setDKind("debt")} className={`py-2 rounded-xl text-xs font-bold ${dKind === "debt" ? "bg-rose-500 text-white" : "bg-neutral-500/10"}`}>{tr("My Debt", "Hutang Saya")}</button>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
-                  <input type="text" required placeholder="Person Name" value={dPerson} onChange={(e) => setDPerson(e.target.value)} className="px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
-                  <input type="text" inputMode="numeric" required placeholder="Amount Rp" value={dAmount} onChange={(e) => setDAmount(formatThousand(e.target.value))} className="px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
+                  <input type="text" required placeholder={tr("Person Name", "Nama Orang")} value={dPerson} onChange={(e) => setDPerson(e.target.value)} className="px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
+                  <input type="text" inputMode="numeric" required placeholder={tr("Amount Rp", "Nominal Rp")} value={dAmount} onChange={(e) => setDAmount(formatThousand(e.target.value))} className="px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
                 </div>
                 <div className="grid grid-cols-2 gap-2">
-                  <input type="text" required placeholder="Note (e.g. Dinner split)" value={dNote} onChange={(e) => setDNote(e.target.value)} className="px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
+                  <input type="text" required placeholder={tr("Note (e.g. Dinner split)", "Catatan (cth. Patungan makan malam)")} value={dNote} onChange={(e) => setDNote(e.target.value)} className="px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
                   <select value={dAcc} onChange={(e) => setDAcc(e.target.value)} className="px-3 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold">
                     {["Cash", ...accounts.map((a) => a.name)].filter((v, i, a) => a.indexOf(v) === i).map((acc) => (<option key={acc} value={acc}>{acc}</option>))}
                   </select>
                 </div>
-                <button type="submit" className="w-full bg-[#1D1E20] text-white py-2.5 rounded-xl text-xs font-bold">Save Record</button>
+                <button type="submit" className="w-full bg-[#1D1E20] text-white py-2.5 rounded-xl text-xs font-bold">{tr("Save Record", "Simpan Catatan")}</button>
               </form>
             )}
 
@@ -1372,9 +1372,9 @@ export default function Home() {
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
                     {!d.is_settled ? (
-                      <button type="button" onClick={() => void settleDebtItem(d.id, d.account)} className="bg-emerald-600 text-white px-3 py-1.5 rounded-xl text-[11px] font-bold">Settle</button>
+                      <button type="button" onClick={() => void settleDebtItem(d.id, d.account)} className="bg-emerald-600 text-white px-3 py-1.5 rounded-xl text-[11px] font-bold">{tr("Settle", "Lunasi")}</button>
                     ) : (
-                      <span className="text-[11px] font-bold text-emerald-600">Settled ✓</span>
+                      <span className="text-[11px] font-bold text-emerald-600">{tr("Settled ✓", "Lunas ✓")}</span>
                     )}
                     <button onClick={() => deleteDebtItem(d.id)} className="text-neutral-300 hover:text-rose-500 p-1"><Trash2 size={13} /></button>
                   </div>
@@ -1423,7 +1423,7 @@ export default function Home() {
                 </div>
 
                 <div className="space-y-2">
-                  <p className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider">Breakdown Percentage</p>
+                  <p className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider">{tr("Breakdown Percentage", "Persentase Rincian")}</p>
                   {slices.map(([label, val], idx) => {
                     const p = catTotal > 0 ? Math.round((val / catTotal) * 100) : 0;
                     return (
@@ -1599,7 +1599,7 @@ export default function Home() {
                   <div className="flex flex-col sm:flex-row items-center gap-5">
                     <div className="relative w-32 h-32 rounded-full shrink-0 flex items-center justify-center" style={{ background: donutBg }}>
                       <div className={`w-20 h-20 rounded-full flex flex-col items-center justify-center text-center ${darkMode ? "bg-[#1C1D1F]" : "bg-white"}`}>
-                        <span className="text-[10px] text-neutral-400">Total</span>
+                        <span className="text-[10px] text-neutral-400">{tr("Total", "Total")}</span>
                         <span className="text-xs font-bold">{catList.length} {lang === "id" ? "Kat." : "Cat."}</span>
                       </div>
                     </div>
@@ -1687,11 +1687,11 @@ export default function Home() {
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-5">
           <form onSubmit={saveEditGoal} className={`w-full max-w-xs p-5 rounded-[28px] border space-y-3 ${cardBg}`}>
             <div className="flex justify-between items-center">
-              <h3 className="font-extrabold text-sm">Edit Goal</h3>
-              <button type="button" onClick={() => setEditingGoal(null)} className="text-xs text-neutral-400 font-bold">Cancel</button>
+              <h3 className="font-extrabold text-sm">{tr("Edit Goal", "Edit Target")}</h3>
+              <button type="button" onClick={() => setEditingGoal(null)} className="text-xs text-neutral-400 font-bold">{tr("Cancel", "Batal")}</button>
             </div>
-            <input type="text" required placeholder="Goal Title" value={editGTitle} onChange={(e) => setEditGTitle(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
-            <input type="text" inputMode="numeric" required placeholder="Target Amount Rp" value={editGTarget} onChange={(e) => setEditGTarget(formatThousand(e.target.value))} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
+            <input type="text" required placeholder={tr("Goal Title", "Nama Target")} value={editGTitle} onChange={(e) => setEditGTitle(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
+            <input type="text" inputMode="numeric" required placeholder={tr("Target Amount Rp", "Nominal Target Rp")} value={editGTarget} onChange={(e) => setEditGTarget(formatThousand(e.target.value))} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
             <button type="submit" className="w-full bg-[#1D1E20] text-white py-2.5 rounded-xl text-xs font-bold">{tr("Save Goal", "Simpan Target")}</button>
           </form>
         </div>
@@ -1702,10 +1702,10 @@ export default function Home() {
           <form onSubmit={updateAccountInit} className={`w-full max-w-xs p-5 rounded-[28px] border space-y-3 ${cardBg}`}>
             <div className="flex justify-between items-center">
               <h3 className="font-extrabold text-sm">Edit {editingAcc.name} Initial Balance</h3>
-              <button type="button" onClick={() => setEditingAcc(null)} className="text-xs text-neutral-400 font-bold">Cancel</button>
+              <button type="button" onClick={() => setEditingAcc(null)} className="text-xs text-neutral-400 font-bold">{tr("Cancel", "Batal")}</button>
             </div>
-            <input type="text" inputMode="numeric" required placeholder="Initial Balance Rp" value={editAccInit} onChange={(e) => setEditAccInit(formatThousand(e.target.value))} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
-            <button type="submit" className="w-full bg-[#1D1E20] text-white py-2.5 rounded-xl text-xs font-bold">Update Initial Balance</button>
+            <input type="text" inputMode="numeric" required placeholder={tr("Initial Balance Rp", "Saldo Awal Rp")} value={editAccInit} onChange={(e) => setEditAccInit(formatThousand(e.target.value))} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
+            <button type="submit" className="w-full bg-[#1D1E20] text-white py-2.5 rounded-xl text-xs font-bold">{tr("Update Initial Balance", "Perbarui Saldo Awal")}</button>
           </form>
         </div>
       )}
@@ -1715,8 +1715,8 @@ export default function Home() {
           <div onClick={(e) => e.stopPropagation()} className={`w-full max-w-sm p-5 rounded-[32px] border shadow-2xl space-y-4 ${cardBg}`}>
             <div className="flex justify-between items-center">
               <div>
-                <h3 className="font-extrabold text-base">Accounts &amp; Balances</h3>
-                <p className="text-[11px] text-neutral-400">Select an account to view on main card</p>
+                <h3 className="font-extrabold text-base">{tr("Accounts &amp; Balances", "Akun & Saldo")}</h3>
+                <p className="text-[11px] text-neutral-400">{tr("Select an account to view on main card", "Pilih akun untuk ditampilkan di kartu utama")}</p>
               </div>
               <button type="button" onClick={() => setShowAccountsModal(false)} className="p-1.5 rounded-full bg-neutral-500/10"><X size={16} /></button>
             </div>
@@ -1727,7 +1727,7 @@ export default function Home() {
                 className={`p-3.5 rounded-2xl border flex justify-between items-center cursor-pointer ${selectedAccIdx === -1 ? "bg-[#1D1E20] text-white border-[#1D1E20]" : darkMode ? "bg-white/5 border-neutral-800" : "bg-[#F6F7F9] border-transparent"}`}
               >
                 <div>
-                  <p className="font-bold text-xs">All Accounts (Net Balance)</p>
+                  <p className="font-bold text-xs">{tr("All Accounts (Net Balance)", "Semua Akun (Saldo Bersih)")}</p>
                   <p className="text-[10px] opacity-60">{accounts.length} active accounts</p>
                 </div>
                 <p className="font-extrabold text-xs">{hideBalance ? "Rp ••••••" : `Rp ${netBalance.toLocaleString("id-ID")}`}</p>
@@ -1819,10 +1819,10 @@ export default function Home() {
               </div>
 
               <div className={`p-4 rounded-2xl space-y-2.5 text-xs ${darkMode ? "bg-white/5" : "bg-[#F6F7F9]"}`}>
-                <div className="flex justify-between"><span className="text-neutral-400">Day</span><span className="font-bold">{dayStr}</span></div>
-                <div className="flex justify-between"><span className="text-neutral-400">Date</span><span className="font-bold">{dateStr}</span></div>
-                <div className="flex justify-between"><span className="text-neutral-400">Time</span><span className="font-bold">{timeStr} WIB</span></div>
-                <div className="flex justify-between"><span className="text-neutral-400">Account / Type</span><span className="font-bold">{detailTx.account || "Cash"} ({accTypeLabel})</span></div>
+                <div className="flex justify-between"><span className="text-neutral-400">{tr("Day", "Tanggal")}</span><span className="font-bold">{dayStr}</span></div>
+                <div className="flex justify-between"><span className="text-neutral-400">{tr("Date", "Tanggal")}</span><span className="font-bold">{dateStr}</span></div>
+                <div className="flex justify-between"><span className="text-neutral-400">{tr("Time", "Waktu")}</span><span className="font-bold">{timeStr} WIB</span></div>
+                <div className="flex justify-between"><span className="text-neutral-400">{tr("Account / Type", "Akun / Tipe")}</span><span className="font-bold">{detailTx.account || "Cash"} ({accTypeLabel})</span></div>
                 <div className="flex justify-between"><span className="text-neutral-400">{tr("Category", "Kategori")}</span><span className="font-bold">{detailTx.category}</span></div>
               </div>
 
@@ -1844,22 +1844,22 @@ export default function Home() {
           <form onSubmit={saveEditTx} className={`w-full max-w-sm p-5 rounded-[28px] border space-y-3 ${cardBg}`}>
             <div className="flex justify-between items-center">
               <h3 className="font-extrabold text-sm">{tr("Edit Transaction", "Edit Transaksi")}</h3>
-              <button type="button" onClick={() => setEditingTx(null)} className="text-xs text-neutral-400 font-bold">Cancel</button>
+              <button type="button" onClick={() => setEditingTx(null)} className="text-xs text-neutral-400 font-bold">{tr("Cancel", "Batal")}</button>
             </div>
             <div className="grid grid-cols-2 gap-2">
               <button type="button" onClick={() => setEditType("expense")} className={`py-2 rounded-xl text-xs font-bold ${editType === "expense" ? "bg-[#1D1E20] text-white" : "bg-neutral-500/10"}`}>{tr("Expense", "Pengeluaran")}</button>
               <button type="button" onClick={() => setEditType("income")} className={`py-2 rounded-xl text-xs font-bold ${editType === "income" ? "bg-emerald-600 text-white" : "bg-neutral-500/10"}`}>{tr("Income", "Pemasukan")}</button>
             </div>
-            <input type="text" required placeholder="Note" value={editNote} onChange={(e) => setEditNote(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs" />
-            <input type="text" inputMode="numeric" required placeholder="Amount Rp" value={editAmount} onChange={(e) => setEditAmount(formatThousand(e.target.value))} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs" />
+            <input type="text" required placeholder={tr("Note", "Catatan")} value={editNote} onChange={(e) => setEditNote(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs" />
+            <input type="text" inputMode="numeric" required placeholder={tr("Amount Rp", "Nominal Rp")} value={editAmount} onChange={(e) => setEditAmount(formatThousand(e.target.value))} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs" />
             <div className="grid grid-cols-2 gap-2">
               <select value={editCat} onChange={(e) => setEditCat(e.target.value)} className="px-3 py-2.5 rounded-xl bg-neutral-500/10 text-xs">
                 {[editCat, ...BUDGET_CATEGORIES, "Salary", "Investment", "Goal Top Up"].filter((v, i, a) => v && a.indexOf(v) === i).map((c) => (<option key={c} value={c}>{c}</option>))}
               </select>
-              <input type="text" placeholder="Account (Cash, BCA)" value={editAcc} onChange={(e) => setEditAcc(e.target.value)} className="px-3 py-2.5 rounded-xl bg-neutral-500/10 text-xs" />
+              <input type="text" placeholder={tr("Account (Cash, BCA)", "Akun (Tunai, BCA)")} value={editAcc} onChange={(e) => setEditAcc(e.target.value)} className="px-3 py-2.5 rounded-xl bg-neutral-500/10 text-xs" />
             </div>
             <div className="space-y-1">
-              <label className="text-[10px] font-bold text-neutral-400">Date &amp; Time (WIB)</label>
+              <label className="text-[10px] font-bold text-neutral-400">{tr("Date &amp; Time (WIB)", "Tanggal & Waktu")}</label>
               <input type="datetime-local" required value={editDateTime} onChange={(e) => setEditDateTime(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold focus:outline-none" />
             </div>
             <button type="submit" className="w-full bg-[#1D1E20] text-white py-2.5 rounded-xl text-xs font-bold">{tr("Save Changes", "Simpan Perubahan")}</button>
@@ -1886,7 +1886,7 @@ export default function Home() {
 
             <div className="space-y-2.5">
               <div className="flex justify-between items-center">
-                <p className="text-[11px] font-bold text-neutral-400">AI Quick Input / Voice / Scan Receipt</p>
+                <p className="text-[11px] font-bold text-neutral-400">{tr("AI Quick Input / Voice / Scan Receipt", "Input Cepat AI / Suara / Scan Struk")}</p>
               </div>
               {!aiPreview && (
                 <div className="flex gap-1.5 overflow-x-auto pb-1">
@@ -1930,17 +1930,17 @@ export default function Home() {
 
                       {!isEditingPreview ? (
                         <div className="space-y-1.5 text-xs">
-                          <div className="flex justify-between"><span className="text-neutral-400">Deskripsi</span><span className="font-bold text-right">{aiPreview.note}</span></div>
-                          <div className="flex justify-between"><span className="text-neutral-400">Dari / Akun</span><span className="font-bold">{aiPreview.account}</span></div>
-                          <div className="flex justify-between"><span className="text-neutral-400">Kategori</span><span className="font-bold">{aiPreview.category}</span></div>
+                          <div className="flex justify-between"><span className="text-neutral-400">{tr("Description", "Deskripsi")}</span><span className="font-bold text-right">{aiPreview.note}</span></div>
+                          <div className="flex justify-between"><span className="text-neutral-400">{tr("Source / Account", "Dari / Akun")}</span><span className="font-bold">{aiPreview.account}</span></div>
+                          <div className="flex justify-between"><span className="text-neutral-400">{tr("Category", "Kategori")}</span><span className="font-bold">{aiPreview.category}</span></div>
                         </div>
                       ) : (
                         <div className="space-y-2 pt-1">
                           <div className="grid grid-cols-2 gap-1.5">
-                            <button type="button" onClick={() => setAiPreview({ ...aiPreview, type: "expense" })} className={`py-1.5 rounded-lg text-[11px] font-bold ${aiPreview.type === "expense" ? "bg-rose-500 text-white" : "bg-neutral-500/10"}`}>Pengeluaran</button>
-                            <button type="button" onClick={() => setAiPreview({ ...aiPreview, type: "income" })} className={`py-1.5 rounded-lg text-[11px] font-bold ${aiPreview.type === "income" ? "bg-emerald-600 text-white" : "bg-neutral-500/10"}`}>Pemasukan</button>
+                            <button type="button" onClick={() => setAiPreview({ ...aiPreview, type: "expense" })} className={`py-1.5 rounded-lg text-[11px] font-bold ${aiPreview.type === "expense" ? "bg-rose-500 text-white" : "bg-neutral-500/10"}`}>{tr("Expense", "Pengeluaran")}</button>
+                            <button type="button" onClick={() => setAiPreview({ ...aiPreview, type: "income" })} className={`py-1.5 rounded-lg text-[11px] font-bold ${aiPreview.type === "income" ? "bg-emerald-600 text-white" : "bg-neutral-500/10"}`}>{tr("Income", "Pemasukan")}</button>
                           </div>
-                          <input type="text" value={aiPreview.note} onChange={(e) => setAiPreview({ ...aiPreview, note: e.target.value })} placeholder="Deskripsi" className="w-full px-3 py-1.5 rounded-lg bg-neutral-500/10 text-xs font-bold" />
+                          <input type="text" value={aiPreview.note} onChange={(e) => setAiPreview({ ...aiPreview, note: e.target.value })} placeholder={tr("Description", "Deskripsi")} className="w-full px-3 py-1.5 rounded-lg bg-neutral-500/10 text-xs font-bold" />
                           <input type="text" inputMode="numeric" value={Number(aiPreview.amount).toLocaleString("id-ID")} onChange={(e) => setAiPreview({ ...aiPreview, amount: parseNumber(e.target.value) })} placeholder="Nominal Rp" className="w-full px-3 py-1.5 rounded-lg bg-neutral-500/10 text-xs font-bold" />
                           <div className="grid grid-cols-2 gap-1.5">
                             <select value={aiPreview.account} onChange={(e) => setAiPreview({ ...aiPreview, account: e.target.value })} className="px-2.5 py-1.5 rounded-lg bg-neutral-500/10 text-xs font-bold">
@@ -1996,14 +1996,14 @@ export default function Home() {
             </div>
 
             <div className="border-t border-neutral-500/10 pt-3 space-y-2.5">
-              <p className="text-[11px] font-bold text-neutral-400">Or Enter Manually</p>
+              <p className="text-[11px] font-bold text-neutral-400">{tr("Or Enter Manually", "Atau Input Manual")}</p>
               <form onSubmit={saveManualTx} className="space-y-2.5">
                 <div className="grid grid-cols-2 gap-2">
                   <button type="button" onClick={() => setMType("expense")} className={`py-2 rounded-xl text-xs font-bold ${mType === "expense" ? "bg-[#1D1E20] text-white" : "bg-neutral-500/10"}`}>{tr("Expense", "Pengeluaran")}</button>
                   <button type="button" onClick={() => setMType("income")} className={`py-2 rounded-xl text-xs font-bold ${mType === "income" ? "bg-emerald-600 text-white" : "bg-neutral-500/10"}`}>{tr("Income", "Pemasukan")}</button>
                 </div>
-                <input type="text" required placeholder="Note (e.g. Lunch, Salary)" value={mNote} onChange={(e) => setMNote(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs focus:outline-none" />
-                <input type="text" inputMode="numeric" required placeholder="Amount Rp (e.g. 50.000)" value={mAmount} onChange={(e) => setMAmount(formatThousand(e.target.value))} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs focus:outline-none" />
+                <input type="text" required placeholder={tr("Note (e.g. Lunch, Salary)", "Catatan (cth. Makan siang, Gaji)")} value={mNote} onChange={(e) => setMNote(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs focus:outline-none" />
+                <input type="text" inputMode="numeric" required placeholder={tr("Amount Rp (e.g. 50.000)", "Nominal Rp (cth. 50.000)")} value={mAmount} onChange={(e) => setMAmount(formatThousand(e.target.value))} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs focus:outline-none" />
                 <div className="grid grid-cols-2 gap-2">
                   <select value={mCat} onChange={(e) => { const c = e.target.value; setMCat(c); const subs = (BUDGET_SUBCATEGORIES[c] || ["General"]).filter((x) => !x.startsWith("All ")); setMSubcat(subs[0] || "General"); }} className="px-3 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold focus:outline-none">
                     {[...BUDGET_CATEGORIES, "Salary", "Investment"].map((c) => (<option key={c} value={c}>{c}</option>))}

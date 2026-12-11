@@ -1430,7 +1430,7 @@ export default function Home() {
                             key={acc.id}
                             onClick={() => setWalletCardIdx(origIdx)}
                             style={{
-                              marginTop: stackPos === 0 ? "0px" : "-82px",
+                              marginTop: stackPos === 0 ? "0px" : "-102px",
                               zIndex: stackPos + 1,
                               transform: isFront ? "scale(1) translateY(0px)" : `scale(${Math.max(0.92, 1 - depthFromFront * 0.03)}) translateY(0px)`,
                             }}
@@ -2446,7 +2446,7 @@ export default function Home() {
       >
         <div
           onClick={(e) => e.stopPropagation()}
-          className="max-w-md mx-auto w-full flex flex-col items-end pr-6 space-y-3"
+          className="max-w-md mx-auto w-full flex flex-col items-center space-y-3"
         >
           {/* 1. Tabungan / Savings (muncul paling akhir saat buka) */}
           <button

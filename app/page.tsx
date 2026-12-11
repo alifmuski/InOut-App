@@ -134,6 +134,15 @@ export default function Home() {
   const [settingsMsg, setSettingsMsg] = useState("");
   const [deleteConfirmText, setDeleteConfirmText] = useState("");
   const [hideBalance, setHideBalance] = useState(false);
+  const [watermarkOpacity, setWatermarkOpacity] = useState<number>(8);
+  useEffect(() => {
+    const savedOp = localStorage.getItem("inout_wm_opacity");
+    if (savedOp !== null) setWatermarkOpacity(Number(savedOp));
+  }, []);
+  const updateWatermarkOpacity = (val: number) => {
+    setWatermarkOpacity(val);
+    localStorage.setItem("inout_wm_opacity", String(val));
+  };
   const [mType, setMType] = useState<"expense" | "income">("expense");
   const [mNote, setMNote] = useState("");
   const [mAmount, setMAmount] = useState("");
@@ -897,6 +906,21 @@ export default function Home() {
                   {lang === "id" && <Check size={15} strokeWidth={3} />}
                 </button>
               </div>
+              <div className="pt-2.5 border-t border-neutral-500/10 space-y-1.5">
+                <div className="flex justify-between items-center text-xs">
+                  <span className="font-bold">{tr("Card Watermark Opacity", "Transparansi Watermark Kartu")}</span>
+                  <span className="font-bold text-emerald-600">{watermarkOpacity}%</span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={30}
+                  step={1}
+                  value={watermarkOpacity}
+                  onChange={(e) => updateWatermarkOpacity(Number(e.target.value))}
+                  className="w-full accent-emerald-600 cursor-pointer"
+                />
+              </div>
             </div>
 
             {settingsMsg && (
@@ -947,14 +971,26 @@ export default function Home() {
 
         {tab === "dashboard" && (
           <div className="space-y-5">
-            <div onClick={() => setShowAccountsModal(true)} className="bg-[#1D1E20] text-white p-6 rounded-[28px] shadow-xl space-y-4 cursor-pointer active:scale-[0.99] transition">
-              <div className="flex justify-between items-center text-xs text-neutral-400">
-                <span>{activeAcc ? `${activeAcc.name} Balance` : "Total Net Balance"}</span>
+            <div onClick={() => setShowAccountsModal(true)} className="relative overflow-hidden bg-[#1D1E20] text-white p-6 rounded-[28px] shadow-xl space-y-4 cursor-pointer active:scale-[0.99] transition">
+              {/* Watermark Logo InOut dengan Transparansi Dinamis */}
+              <div
+                className="pointer-events-none select-none absolute -right-4 -bottom-5 flex items-center justify-center"
+                style={{ opacity: watermarkOpacity / 100 }}
+              >
+                <svg width="165" height="165" viewBox="0 0 120 120" fill="none" xmlns="http://w3.org">
+                  <rect x="10" y="10" width="100" height="100" rx="28" stroke="white" strokeWidth="8" />
+                  <path d="M44 36V76M44 76L31 63M44 76L57 63" stroke="#10B981" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M76 84V44M76 44L63 57M76 44L89 57" stroke="white" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </div>
+
+              <div className="relative z-10 flex justify-between items-center text-xs text-neutral-400">
+                <span>{activeAcc ? `${activeAcc.name} ${tr("Balance", "Saldo")}` : tr("Total Net Balance", "Saldo Bersih (Total Akun)")}</span>
                 <div onClick={(e) => e.stopPropagation()} className="flex items-center gap-1.5">
-                  <button onClick={() => { setShowAddAcc(!showAddAcc); setShowTransfer(false); }} className="text-white font-bold flex items-center gap-1 bg-white/10 px-2.5 py-1 rounded-full"><Plus size={12} /> Account</button>
+                  <button onClick={() => { setShowAddAcc(!showAddAcc); setShowTransfer(false); }} className="text-white font-bold flex items-center gap-1 bg-white/10 hover:bg-white/15 px-2.5 py-1 rounded-full transition"><Plus size={12} /> {tr("Account", "Akun")}</button>
                 </div>
               </div>
-              <div className="flex items-center justify-between gap-2">
+              <div className="relative z-10 flex items-center justify-between gap-2">
                 <h2 className="text-3xl font-extrabold tracking-tight">
                   {hideBalance ? "Rp ••••••••" : `Rp ${displayedBalance.toLocaleString("id-ID")}`}
                 </h2>
@@ -967,15 +1003,130 @@ export default function Home() {
                   {hideBalance ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
-              <div className="flex justify-between text-xs pt-2 border-t border-white/10">
+              <div className="relative z-10 flex justify-between text-xs pt-2.5 border-t border-white/10">
                 <span className="text-emerald-400 font-semibold">
-                  In: {hideBalance ? "•••••" : `+Rp ${totalIncome.toLocaleString("id-ID")}`}
+                  {tr("In", "Masuk")}: {hideBalance ? "•••••" : `+Rp ${totalIncome.toLocaleString("id-ID")}`}
                 </span>
                 <span className="text-rose-400 font-semibold">
-                  Out: {hideBalance ? "•••••" : `-Rp ${totalExpense.toLocaleString("id-ID")}`}
+                  {tr("Out", "Keluar")}: {hideBalance ? "•••••" : `-Rp ${totalExpense.toLocaleString("id-ID")}`}
                 </span>
               </div>
             </div>
+
+            {/* Card Komposisi Pengeluaran & Insight InOut (Bulan Ini) */}
+            {(() => {
+              const nowWib = new Date(Date.now() + 7 * 60 * 60 * 1000);
+              const curMonth = nowWib.toISOString().slice(0, 7);
+              const monthExpenses = transactions.filter((t) => {
+                if (t.type !== "expense" || !t.created_at) return false;
+                const m = new Date(new Date(t.created_at).getTime() + 7 * 60 * 60 * 1000).toISOString().slice(0, 7);
+                return m === curMonth;
+              });
+              const totalMonthExp = monthExpenses.reduce((a, b) => a + Number(b.amount), 0);
+              const byCat: Record<string, number> = {};
+              monthExpenses.forEach((t) => {
+                const c = t.category || "Others";
+                byCat[c] = (byCat[c] || 0) + Number(t.amount);
+              });
+              const sortedCats = Object.entries(byCat)
+                .map(([name, amount]) => ({
+                  name,
+                  amount,
+                  pct: totalMonthExp > 0 ? Math.round((amount / totalMonthExp) * 100) : 0,
+                }))
+                .sort((a, b) => b.amount - a.amount);
+
+              const top4 = sortedCats.slice(0, 4);
+              const barColors = ["#737373", "#10b981", "#f59e0b", "#ef4444"];
+              const topCat = sortedCats[0];
+
+              return (
+                <div className="space-y-3">
+                  {/* Komposisi Pengeluaran Card */}
+                  <div className={`p-4 rounded-[26px] border space-y-3 shadow-sm ${cardBg}`}>
+                    <div className="flex justify-between items-center">
+                      <div className="flex items-center gap-2">
+                        <div className="w-6 h-6 rounded-full bg-neutral-500/10 flex items-center justify-center text-neutral-500">
+                          <BarChart3 size={13} />
+                        </div>
+                        <h3 className="font-bold text-xs">{tr("Expense Composition", "Komposisi Pengeluaran")}</h3>
+                      </div>
+                      <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-neutral-500/10 text-neutral-500">
+                        {hideBalance ? "Rp ••••••" : `Rp ${totalMonthExp.toLocaleString("id-ID")}`} {tr("this mo", "bln ini")}
+                      </span>
+                    </div>
+
+                    {/* Stacked Horizontal Bar */}
+                    <div className="w-full h-2.5 rounded-full bg-neutral-500/10 overflow-hidden flex gap-0.5">
+                      {totalMonthExp === 0 ? (
+                        <div className="w-full h-full bg-neutral-500/10" />
+                      ) : (
+                        top4.map((c, idx) => (
+                          <div
+                            key={c.name}
+                            style={{ width: `${Math.max(c.pct, 2)}%`, backgroundColor: barColors[idx % barColors.length] }}
+                            className="h-full transition-all"
+                          />
+                        ))
+                      )}
+                    </div>
+
+                    {/* 2x2 Category Legend */}
+                    {sortedCats.length === 0 ? (
+                      <p className="text-[11px] text-neutral-400">{tr("No expenses recorded this month.", "Belum ada pengeluaran bulan ini.")}</p>
+                    ) : (
+                      <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 pt-0.5">
+                        {top4.map((c, idx) => (
+                          <div
+                            key={c.name}
+                            onClick={() => { setSelectedBreakdownCat(c.name); setTab("cat_detail" as TabType); }}
+                            className="flex items-center gap-1.5 text-[11px] cursor-pointer hover:opacity-80 truncate"
+                          >
+                            <span
+                              className="w-2 h-2 rounded-full shrink-0"
+                              style={{ backgroundColor: barColors[idx % barColors.length] }}
+                            />
+                            <span className="truncate font-medium opacity-80">{c.name}</span>
+                            <span className="font-bold">{c.pct}%</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Insight InOut Card */}
+                  <div className={`p-4 rounded-[26px] border flex items-start gap-3 ${darkMode ? "bg-emerald-950/30 border-emerald-800/40" : "bg-emerald-50/80 border-emerald-200/70"}`}>
+                    <div className="w-9 h-9 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
+                      <TrendingUp size={16} />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex justify-between items-center">
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                          INSIGHT INOUT
+                        </span>
+                        <span className="text-[10px] font-semibold text-neutral-400">
+                          {tr("This month", "Bulan ini")}
+                        </span>
+                      </div>
+                      <p className="text-xs font-semibold mt-1 leading-relaxed">
+                        {topCat ? (
+                          <>
+                            {tr("Biggest expense this month:", "Pengeluaran terbesar bulan ini:")}{" "}
+                            <span className="font-extrabold">{topCat.name}</span>,{" "}
+                            <span className="font-extrabold">
+                              {hideBalance ? "Rp •••••••" : `Rp ${topCat.amount.toLocaleString("id-ID")}`}
+                            </span>{" "}
+                            ({topCat.pct}% {tr("of total", "dari total")}).
+                          </>
+                        ) : (
+                          tr("Start logging transactions to see your monthly spending insight.", "Mulai catat transaksi untuk melihat insight pengeluaran bulan ini.")
+                        )}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
 
             {showTransfer && accounts.length >= 2 && (
               <form onSubmit={handleTransfer} className={`p-4 rounded-3xl border space-y-2.5 ${cardBg}`}>

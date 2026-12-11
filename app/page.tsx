@@ -1693,30 +1693,7 @@ export default function Home() {
               <button onClick={() => setShowAddGoal(!showAddGoal)} className="bg-[#1D1E20] text-white px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1"><Plus size={14} /> Add Goal</button>
             </div>
             {goalError && <p className="text-xs bg-rose-50 text-rose-600 p-3 rounded-2xl">{goalError}</p>}
-            {showAddGoal && (
-              <form onSubmit={addGoal} className={`p-4 rounded-3xl border space-y-2.5 ${cardBg}`}>
-                <input type="text" required placeholder={tr("Goal Title (e.g. Bali Trip, MacBook)", "Nama Target (cth. Liburan Bali, MacBook)")} value={gTitle} onChange={(e) => setGTitle(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
-                <div className="flex items-center gap-2.5 p-2.5 rounded-2xl bg-neutral-500/5">
-                  <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center shrink-0">
-                    {getGoalIcon(gCat, gSubcat, 18)}
-                  </div>
-                  <div className="text-xs">
-                    <p className="font-bold">{gCat}</p>
-                    <p className="text-[11px] text-neutral-400">{gSubcat}</p>
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <select value={gCat} onChange={(e) => { const c = e.target.value; setGCat(c); setGSubcat(GOAL_CATEGORIES[c]?.[0] || "General"); }} className="px-3 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold">
-                    {Object.keys(GOAL_CATEGORIES).map((c) => (<option key={c} value={c}>{c}</option>))}
-                  </select>
-                  <select value={gSubcat} onChange={(e) => setGSubcat(e.target.value)} className="px-3 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold">
-                    {(GOAL_CATEGORIES[gCat] || ["General"]).map((sc) => (<option key={sc} value={sc}>{sc}</option>))}
-                  </select>
-                </div>
-                <input type="text" inputMode="numeric" required placeholder={tr("Target Rp (e.g. 10.000.000)", "Target Rp (cth. 10.000.000)")} value={gTarget} onChange={(e) => setGTarget(formatThousand(e.target.value))} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
-                <button type="submit" className="w-full bg-[#1D1E20] text-white py-2.5 rounded-xl text-xs font-bold">{tr("Create Goal", "Buat Target")}</button>
-              </form>
-            )}
+            
             <div className="space-y-3">
               {goals.map((g) => {
                 const pct = Math.min(Math.round((Number(g.saved_amount) / Number(g.target_amount)) * 100), 100);
@@ -1763,29 +1740,7 @@ export default function Home() {
               <button onClick={() => setShowAddBudget(!showAddBudget)} className="bg-[#1D1E20] text-white px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1"><Plus size={14} /> Add Budget</button>
             </div>
 
-            {showAddBudget && (
-              <form onSubmit={addBudget} className={`p-4 rounded-3xl border space-y-2.5 ${cardBg}`}>
-                <div className="flex items-center gap-2.5 p-2.5 rounded-2xl bg-neutral-500/5">
-                  <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center shrink-0">
-                    {getCategoryIcon(bCat)}
-                  </div>
-                  <div className="text-xs">
-                    <p className="font-bold">{bCat}</p>
-                    <p className="text-[11px] text-neutral-400">{bSubcat}</p>
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <select value={bCat} onChange={(e) => { const c = e.target.value; setBCat(c); setBSubcat(BUDGET_SUBCATEGORIES[c]?.[0] || "General"); }} className="px-3 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold">
-                    {BUDGET_CATEGORIES.map((c) => (<option key={c} value={c}>{c}</option>))}
-                  </select>
-                  <select value={bSubcat} onChange={(e) => setBSubcat(e.target.value)} className="px-3 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold">
-                    {(BUDGET_SUBCATEGORIES[bCat] || ["General"]).map((sc) => (<option key={sc} value={sc}>{sc}</option>))}
-                  </select>
-                </div>
-                <input type="text" inputMode="numeric" required placeholder={tr("Monthly Limit Rp (e.g. 2.000.000)", "Batas Bulanan Rp (cth. 2.000.000)")} value={bLimit} onChange={(e) => setBLimit(formatThousand(e.target.value))} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
-                <button type="submit" className="w-full bg-[#1D1E20] text-white py-2.5 rounded-xl text-xs font-bold">{tr("Create Budget", "Buat Anggaran")}</button>
-              </form>
-            )}
+            
 
             <div className="space-y-3">
               {budgets.map((b) => {
@@ -1833,28 +1788,7 @@ export default function Home() {
               <button onClick={() => setShowAddRec(!showAddRec)} className="bg-[#1D1E20] text-white px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1"><Plus size={14} /> Add Rule</button>
             </div>
 
-            {showAddRec && (
-              <form onSubmit={addRecurringRule} className={`p-4 rounded-3xl border space-y-2.5 ${cardBg}`}>
-                <div className="grid grid-cols-2 gap-2">
-                  <button type="button" onClick={() => setRType("expense")} className={`py-2 rounded-xl text-xs font-bold ${rType === "expense" ? "bg-rose-500 text-white" : "bg-neutral-500/10"}`}>{tr("Expense", "Pengeluaran")}</button>
-                  <button type="button" onClick={() => setRType("income")} className={`py-2 rounded-xl text-xs font-bold ${rType === "income" ? "bg-emerald-600 text-white" : "bg-neutral-500/10"}`}>{tr("Income", "Pemasukan")}</button>
-                </div>
-                <input type="text" required placeholder={tr("Title (e.g. Wi-Fi, Monthly Salary)", "Judul (cth. Wi-Fi, Gaji Bulanan)")} value={rNote} onChange={(e) => setRNote(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
-                <div className="grid grid-cols-2 gap-2">
-                  <input type="text" inputMode="numeric" required placeholder={tr("Amount Rp", "Nominal Rp")} value={rAmount} onChange={(e) => setRAmount(formatThousand(e.target.value))} className="px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
-                  <input type="number" min={1} max={28} required placeholder={tr("Day (1-28)", "Tanggal (1-28)")} value={rDay} onChange={(e) => setRDay(e.target.value)} className="px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <select value={rCat} onChange={(e) => setRCat(e.target.value)} className="px-3 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold">
-                    {[...BUDGET_CATEGORIES, "Salary", "Investment"].map((c) => (<option key={c} value={c}>{c}</option>))}
-                  </select>
-                  <select value={rAcc} onChange={(e) => setRAcc(e.target.value)} className="px-3 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold">
-                    {["Cash", ...accounts.map((a) => a.name)].filter((v, i, a) => a.indexOf(v) === i).map((acc) => (<option key={acc} value={acc}>{acc}</option>))}
-                  </select>
-                </div>
-                <button type="submit" className="w-full bg-[#1D1E20] text-white py-2.5 rounded-xl text-xs font-bold">{tr("Save Recurring Rule", "Simpan Jadwal Rutin")}</button>
-              </form>
-            )}
+            
 
             <div className="space-y-2.5">
               {recurringRules.map((r) => (
@@ -1879,25 +1813,7 @@ export default function Home() {
               <button onClick={() => setShowAddDebt(!showAddDebt)} className="bg-[#1D1E20] text-white px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1"><Plus size={14} /> Add</button>
             </div>
 
-            {showAddDebt && (
-              <form onSubmit={addDebtItem} className={`p-4 rounded-3xl border space-y-2.5 ${cardBg}`}>
-                <div className="grid grid-cols-2 gap-2">
-                  <button type="button" onClick={() => setDKind("receivable")} className={`py-2 rounded-xl text-xs font-bold ${dKind === "receivable" ? "bg-emerald-600 text-white" : "bg-neutral-500/10"}`}>{tr("Receivable (Split Bill)", "Piutang (Patungan)")}</button>
-                  <button type="button" onClick={() => setDKind("debt")} className={`py-2 rounded-xl text-xs font-bold ${dKind === "debt" ? "bg-rose-500 text-white" : "bg-neutral-500/10"}`}>{tr("My Debt", "Hutang Saya")}</button>
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <input type="text" required placeholder={tr("Person Name", "Nama Orang")} value={dPerson} onChange={(e) => setDPerson(e.target.value)} className="px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
-                  <input type="text" inputMode="numeric" required placeholder={tr("Amount Rp", "Nominal Rp")} value={dAmount} onChange={(e) => setDAmount(formatThousand(e.target.value))} className="px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <input type="text" required placeholder={tr("Note (e.g. Dinner split)", "Catatan (cth. Patungan makan malam)")} value={dNote} onChange={(e) => setDNote(e.target.value)} className="px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
-                  <select value={dAcc} onChange={(e) => setDAcc(e.target.value)} className="px-3 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold">
-                    {["Cash", ...accounts.map((a) => a.name)].filter((v, i, a) => a.indexOf(v) === i).map((acc) => (<option key={acc} value={acc}>{acc}</option>))}
-                  </select>
-                </div>
-                <button type="submit" className="w-full bg-[#1D1E20] text-white py-2.5 rounded-xl text-xs font-bold">{tr("Save Record", "Simpan Catatan")}</button>
-              </form>
-            )}
+            
 
             <div className="space-y-2.5">
               {debtsList.map((d) => (
@@ -2249,7 +2165,199 @@ export default function Home() {
         </div>
       )}
 
-            {showAddAcc && (
+                  {showAddGoal && (
+        <div
+          onClick={() => setShowAddGoal(false)}
+          className="fixed inset-0 z-[60] bg-black/50 backdrop-blur-sm flex items-center justify-center p-5 transition-opacity"
+        >
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md">
+            <form onSubmit={addGoal} className={`w-full max-w-md p-5 rounded-[30px] border space-y-3 shadow-2xl ${cardBg}`}>
+            <div className="flex justify-between items-center pb-1">
+              <h3 className="text-base font-extrabold">{tr("New Savings Goal", "Target Tabungan Baru")}</h3>
+              <button
+                type="button"
+                onClick={() => setShowAddGoal(false)}
+                className="p-1.5 rounded-full bg-neutral-500/10 text-neutral-400 hover:text-neutral-600"
+              >
+                <X size={16} />
+              </button>
+            </div>
+                <input type="text" required placeholder={tr("Goal Title (e.g. Bali Trip, MacBook)", "Nama Target (cth. Liburan Bali, MacBook)")} value={gTitle} onChange={(e) => setGTitle(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
+                <div className="flex items-center gap-2.5 p-2.5 rounded-2xl bg-neutral-500/5">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center shrink-0">
+                    {getGoalIcon(gCat, gSubcat, 18)}
+                  </div>
+                  <div className="text-xs">
+                    <p className="font-bold">{gCat}</p>
+                    <p className="text-[11px] text-neutral-400">{gSubcat}</p>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <select value={gCat} onChange={(e) => { const c = e.target.value; setGCat(c); setGSubcat(GOAL_CATEGORIES[c]?.[0] || "General"); }} className="px-3 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold">
+                    {Object.keys(GOAL_CATEGORIES).map((c) => (<option key={c} value={c}>{c}</option>))}
+                  </select>
+                  <select value={gSubcat} onChange={(e) => setGSubcat(e.target.value)} className="px-3 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold">
+                    {(GOAL_CATEGORIES[gCat] || ["General"]).map((sc) => (<option key={sc} value={sc}>{sc}</option>))}
+                  </select>
+                </div>
+                <input type="text" inputMode="numeric" required placeholder={tr("Target Rp (e.g. 10.000.000)", "Target Rp (cth. 10.000.000)")} value={gTarget} onChange={(e) => setGTarget(formatThousand(e.target.value))} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
+                <button type="submit" className="w-full bg-[#1D1E20] text-white py-2.5 rounded-xl text-xs font-bold">{tr("Create Goal", "Buat Target")}</button>
+              
+            <button
+              type="button"
+              onClick={() => setShowAddGoal(false)}
+              className="w-full py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold opacity-80 hover:opacity-100"
+            >
+              {tr("Cancel", "Batal")}
+            </button>
+          </form>
+          </div>
+        </div>
+      )}
+
+      {showAddBudget && (
+        <div
+          onClick={() => setShowAddBudget(false)}
+          className="fixed inset-0 z-[60] bg-black/50 backdrop-blur-sm flex items-center justify-center p-5 transition-opacity"
+        >
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md">
+            <form onSubmit={addBudget} className={`w-full max-w-md p-5 rounded-[30px] border space-y-3 shadow-2xl ${cardBg}`}>
+            <div className="flex justify-between items-center pb-1">
+              <h3 className="text-base font-extrabold">{tr("New Monthly Budget", "Anggaran Bulanan Baru")}</h3>
+              <button
+                type="button"
+                onClick={() => setShowAddBudget(false)}
+                className="p-1.5 rounded-full bg-neutral-500/10 text-neutral-400 hover:text-neutral-600"
+              >
+                <X size={16} />
+              </button>
+            </div>
+                <div className="flex items-center gap-2.5 p-2.5 rounded-2xl bg-neutral-500/5">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center shrink-0">
+                    {getCategoryIcon(bCat)}
+                  </div>
+                  <div className="text-xs">
+                    <p className="font-bold">{bCat}</p>
+                    <p className="text-[11px] text-neutral-400">{bSubcat}</p>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <select value={bCat} onChange={(e) => { const c = e.target.value; setBCat(c); setBSubcat(BUDGET_SUBCATEGORIES[c]?.[0] || "General"); }} className="px-3 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold">
+                    {BUDGET_CATEGORIES.map((c) => (<option key={c} value={c}>{c}</option>))}
+                  </select>
+                  <select value={bSubcat} onChange={(e) => setBSubcat(e.target.value)} className="px-3 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold">
+                    {(BUDGET_SUBCATEGORIES[bCat] || ["General"]).map((sc) => (<option key={sc} value={sc}>{sc}</option>))}
+                  </select>
+                </div>
+                <input type="text" inputMode="numeric" required placeholder={tr("Monthly Limit Rp (e.g. 2.000.000)", "Batas Bulanan Rp (cth. 2.000.000)")} value={bLimit} onChange={(e) => setBLimit(formatThousand(e.target.value))} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
+                <button type="submit" className="w-full bg-[#1D1E20] text-white py-2.5 rounded-xl text-xs font-bold">{tr("Create Budget", "Buat Anggaran")}</button>
+              
+            <button
+              type="button"
+              onClick={() => setShowAddBudget(false)}
+              className="w-full py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold opacity-80 hover:opacity-100"
+            >
+              {tr("Cancel", "Batal")}
+            </button>
+          </form>
+          </div>
+        </div>
+      )}
+
+      {showAddRec && (
+        <div
+          onClick={() => setShowAddRec(false)}
+          className="fixed inset-0 z-[60] bg-black/50 backdrop-blur-sm flex items-center justify-center p-5 transition-opacity"
+        >
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md">
+            <form onSubmit={addRecurringRule} className={`w-full max-w-md p-5 rounded-[30px] border space-y-3 shadow-2xl ${cardBg}`}>
+            <div className="flex justify-between items-center pb-1">
+              <h3 className="text-base font-extrabold">{tr("New Recurring Rule", "Jadwal Rutin Baru")}</h3>
+              <button
+                type="button"
+                onClick={() => setShowAddRec(false)}
+                className="p-1.5 rounded-full bg-neutral-500/10 text-neutral-400 hover:text-neutral-600"
+              >
+                <X size={16} />
+              </button>
+            </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <button type="button" onClick={() => setRType("expense")} className={`py-2 rounded-xl text-xs font-bold ${rType === "expense" ? "bg-rose-500 text-white" : "bg-neutral-500/10"}`}>{tr("Expense", "Pengeluaran")}</button>
+                  <button type="button" onClick={() => setRType("income")} className={`py-2 rounded-xl text-xs font-bold ${rType === "income" ? "bg-emerald-600 text-white" : "bg-neutral-500/10"}`}>{tr("Income", "Pemasukan")}</button>
+                </div>
+                <input type="text" required placeholder={tr("Title (e.g. Wi-Fi, Monthly Salary)", "Judul (cth. Wi-Fi, Gaji Bulanan)")} value={rNote} onChange={(e) => setRNote(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
+                <div className="grid grid-cols-2 gap-2">
+                  <input type="text" inputMode="numeric" required placeholder={tr("Amount Rp", "Nominal Rp")} value={rAmount} onChange={(e) => setRAmount(formatThousand(e.target.value))} className="px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
+                  <input type="number" min={1} max={28} required placeholder={tr("Day (1-28)", "Tanggal (1-28)")} value={rDay} onChange={(e) => setRDay(e.target.value)} className="px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <select value={rCat} onChange={(e) => setRCat(e.target.value)} className="px-3 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold">
+                    {[...BUDGET_CATEGORIES, "Salary", "Investment"].map((c) => (<option key={c} value={c}>{c}</option>))}
+                  </select>
+                  <select value={rAcc} onChange={(e) => setRAcc(e.target.value)} className="px-3 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold">
+                    {["Cash", ...accounts.map((a) => a.name)].filter((v, i, a) => a.indexOf(v) === i).map((acc) => (<option key={acc} value={acc}>{acc}</option>))}
+                  </select>
+                </div>
+                <button type="submit" className="w-full bg-[#1D1E20] text-white py-2.5 rounded-xl text-xs font-bold">{tr("Save Recurring Rule", "Simpan Jadwal Rutin")}</button>
+              
+            <button
+              type="button"
+              onClick={() => setShowAddRec(false)}
+              className="w-full py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold opacity-80 hover:opacity-100"
+            >
+              {tr("Cancel", "Batal")}
+            </button>
+          </form>
+          </div>
+        </div>
+      )}
+
+      {showAddDebt && (
+        <div
+          onClick={() => setShowAddDebt(false)}
+          className="fixed inset-0 z-[60] bg-black/50 backdrop-blur-sm flex items-center justify-center p-5 transition-opacity"
+        >
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md">
+            <form onSubmit={addDebtItem} className={`w-full max-w-md p-5 rounded-[30px] border space-y-3 shadow-2xl ${cardBg}`}>
+            <div className="flex justify-between items-center pb-1">
+              <h3 className="text-base font-extrabold">{tr("New Debt / Split Bill", "Catat Hutang / Patungan")}</h3>
+              <button
+                type="button"
+                onClick={() => setShowAddDebt(false)}
+                className="p-1.5 rounded-full bg-neutral-500/10 text-neutral-400 hover:text-neutral-600"
+              >
+                <X size={16} />
+              </button>
+            </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <button type="button" onClick={() => setDKind("receivable")} className={`py-2 rounded-xl text-xs font-bold ${dKind === "receivable" ? "bg-emerald-600 text-white" : "bg-neutral-500/10"}`}>{tr("Receivable (Split Bill)", "Piutang (Patungan)")}</button>
+                  <button type="button" onClick={() => setDKind("debt")} className={`py-2 rounded-xl text-xs font-bold ${dKind === "debt" ? "bg-rose-500 text-white" : "bg-neutral-500/10"}`}>{tr("My Debt", "Hutang Saya")}</button>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <input type="text" required placeholder={tr("Person Name", "Nama Orang")} value={dPerson} onChange={(e) => setDPerson(e.target.value)} className="px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
+                  <input type="text" inputMode="numeric" required placeholder={tr("Amount Rp", "Nominal Rp")} value={dAmount} onChange={(e) => setDAmount(formatThousand(e.target.value))} className="px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <input type="text" required placeholder={tr("Note (e.g. Dinner split)", "Catatan (cth. Patungan makan malam)")} value={dNote} onChange={(e) => setDNote(e.target.value)} className="px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
+                  <select value={dAcc} onChange={(e) => setDAcc(e.target.value)} className="px-3 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold">
+                    {["Cash", ...accounts.map((a) => a.name)].filter((v, i, a) => a.indexOf(v) === i).map((acc) => (<option key={acc} value={acc}>{acc}</option>))}
+                  </select>
+                </div>
+                <button type="submit" className="w-full bg-[#1D1E20] text-white py-2.5 rounded-xl text-xs font-bold">{tr("Save Record", "Simpan Catatan")}</button>
+              
+            <button
+              type="button"
+              onClick={() => setShowAddDebt(false)}
+              className="w-full py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold opacity-80 hover:opacity-100"
+            >
+              {tr("Cancel", "Batal")}
+            </button>
+          </form>
+          </div>
+        </div>
+      )}
+
+      {showAddAcc && (
         <div
           onClick={() => setShowAddAcc(false)}
           className="fixed inset-0 z-[60] bg-black/50 backdrop-blur-sm flex items-center justify-center p-5 transition-opacity"

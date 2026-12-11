@@ -1473,7 +1473,25 @@ export default function Home() {
                       {orderedCards.map(({ acc, origIdx }, stackPos) => {
                         const isFront = stackPos === orderedCards.length - 1;
                         const depthFromFront = orderedCards.length - 1 - stackPos;
-                        const grad = cardGradients[origIdx % cardGradients.length];
+                        const nAcc = acc.name.toLowerCase();
+                        const grad =
+                          nAcc.includes("mandiri") || nAcc.includes("livin")
+                            ? "from-[#FDB813] via-[#F59E0B] to-[#D97706] text-[#1D1E20]"
+                            : nAcc.includes("shopee")
+                            ? "from-[#EE4D2D] to-[#C83214] text-white"
+                            : nAcc.includes("bca")
+                            ? "from-[#00529C] to-[#003366] text-white"
+                            : nAcc.includes("bri")
+                            ? "from-[#00529C] via-[#003B75] to-[#E65100] text-white"
+                            : nAcc.includes("ovo")
+                            ? "from-[#4C3494] to-[#2B1963] text-white"
+                            : nAcc.includes("dana")
+                            ? "from-[#118EEA] to-[#0B67B2] text-white"
+                            : nAcc.includes("gopay")
+                            ? "from-[#00AED6] to-[#007B9A] text-white"
+                            : acc.type === "Cash" || nAcc === "cash" || nAcc === "tunai"
+                            ? "from-emerald-600 to-emerald-800 text-white"
+                            : cardGradients[origIdx % cardGradients.length];
                         return (
                           <div
                             key={acc.id}
@@ -1487,12 +1505,10 @@ export default function Home() {
                               isFront ? "opacity-100" : "opacity-95 hover:-translate-y-1.5"
                             }`}
                           >
-                            {/* Header Bar Kartu (Selalu terlihat mengintip di tumpukan belakang) */}
+                            {/* Header Bar Kartu (Logo Resmi Brand + Nama Akun) */}
                             <div className="flex justify-between items-center">
-                              <div className="flex items-center gap-2">
-                                <div className="w-7 h-7 rounded-lg bg-white/15 flex items-center justify-center">
-                                  <Wallet size={14} />
-                                </div>
+                              <div className="flex items-center gap-2.5">
+                                {getAccountBrandBadge(acc.name, acc.type)}
                                 <span className="font-extrabold text-xs tracking-wide uppercase">{acc.name}</span>
                               </div>
                               {isFront ? (
@@ -1500,7 +1516,7 @@ export default function Home() {
                                   {acc.type || "Account"}
                                 </span>
                               ) : (
-                                <span className="text-xs font-bold text-white/90">
+                                <span className="text-xs font-bold opacity-90">
                                   {hideBalance ? "Rp ••••••" : `Rp ${Number(acc.currentBalance || 0).toLocaleString("id-ID")}`}
                                 </span>
                               )}
@@ -1508,7 +1524,7 @@ export default function Home() {
 
                             {/* Isi Saldo Utama Kartu Depan */}
                             <div className="mt-7">
-                              <p className="text-[10px] font-semibold uppercase tracking-wider text-white/70">
+                              <p className="text-[10px] font-semibold uppercase tracking-wider opacity-75">
                                 {tr("BALANCE", "SALDO")}
                               </p>
                               <p className="text-xl font-bold tracking-tight mt-0.5 whitespace-nowrap">

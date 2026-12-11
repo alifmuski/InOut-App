@@ -977,11 +977,11 @@ export default function Home() {
                 className="pointer-events-none select-none absolute -right-4 -bottom-5 flex items-center justify-center"
                 style={{ opacity: watermarkOpacity / 100 }}
               >
-                <svg width="165" height="165" viewBox="0 0 120 120" fill="none" xmlns="http://w3.org">
-                  <rect x="10" y="10" width="100" height="100" rx="28" stroke="white" strokeWidth="8" />
-                  <path d="M44 36V76M44 76L31 63M44 76L57 63" stroke="#10B981" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" />
-                  <path d="M76 84V44M76 44L63 57M76 44L89 57" stroke="white" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
+                <img
+                  src="/icon-512.png"
+                  alt=""
+                  className="w-40 h-40 object-contain rounded-3xl"
+                />
               </div>
 
               <div className="relative z-10 flex justify-between items-center text-xs text-neutral-400">

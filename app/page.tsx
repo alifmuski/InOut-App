@@ -105,42 +105,22 @@ const getAccountBrandBadge = (name: string, type?: string) => {
   }
   if (n.includes("ovo")) {
     return (
-      <span className="w-9 h-9 rounded-xl bg-[#4C3494] flex items-center justify-center shadow-sm shrink-0 p-1.5">
-        <svg viewBox="0 0 36 36" className="w-full h-full" fill="none">
-          <circle cx="18" cy="18" r="11" stroke="white" strokeWidth="4.5" />
-        </svg>
-      </span>
+      <img src="/ovo.svg" alt="OVO" className="w-9 h-9 rounded-xl object-cover shadow-sm shrink-0" />
     );
   }
   if (n.includes("dana")) {
     return (
-      <span className="w-9 h-9 rounded-xl bg-[#118EEA] flex items-center justify-center shadow-sm shrink-0 p-1.5">
-        <svg viewBox="0 0 36 36" className="w-full h-full" fill="none">
-          <path d="M6 14C12 10 24 10 30 14V22C24 26 12 26 6 22V14Z" fill="white" />
-          <path d="M6 17C12 14 24 20 30 17" stroke="#118EEA" strokeWidth="2.5" strokeLinecap="round" />
-        </svg>
-      </span>
+      <img src="/dana.svg" alt="DANA" className="w-9 h-9 rounded-xl object-cover shadow-sm shrink-0" />
     );
   }
   if (n.includes("shopee")) {
     return (
-      <span className="w-9 h-9 rounded-xl bg-[#EE4D2D] flex items-center justify-center shadow-sm shrink-0 p-1.5">
-        <svg viewBox="0 0 36 36" className="w-full h-full" fill="none">
-          <path d="M13 12V10C13 7.2 15.2 5 18 5C20.8 5 23 7.2 23 10V12" stroke="white" strokeWidth="2.4" strokeLinecap="round" />
-          <rect x="8" y="12" width="20" height="18" rx="3.5" fill="white" />
-          <text x="14" y="25.5" fill="#EE4D2D" fontFamily="Arial, sans-serif" fontWeight="900" fontSize="13">S</text>
-        </svg>
-      </span>
+      <img src="/shopeepay.svg" alt="ShopeePay" className="w-9 h-9 rounded-xl object-cover shadow-sm shrink-0" />
     );
   }
   if (n.includes("gopay")) {
     return (
-      <span className="w-9 h-9 rounded-xl bg-[#00AED6] flex items-center justify-center shadow-sm shrink-0 p-1.5">
-        <svg viewBox="0 0 36 36" className="w-full h-full" fill="none">
-          <rect x="7" y="10" width="22" height="16" rx="5" fill="white" />
-          <circle cx="23" cy="18" r="3" fill="#00AED6" />
-        </svg>
-      </span>
+      <img src="/gopay.svg" alt="GoPay" className="w-9 h-9 rounded-xl object-cover shadow-sm shrink-0" />
     );
   }
   if (type === "Cash" || n === "cash" || n === "tunai") {

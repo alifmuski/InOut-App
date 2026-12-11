@@ -2207,7 +2207,7 @@ export default function Home() {
             {showAddAcc && (
         <div
           onClick={() => setShowAddAcc(false)}
-          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-4 transition-opacity"
+          className="fixed inset-0 z-[60] bg-black/50 backdrop-blur-sm flex items-center justify-center p-5 transition-opacity"
         >
           <form
             onClick={(e) => e.stopPropagation()}

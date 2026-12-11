@@ -93,6 +93,10 @@ export default function Home() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [authError, setAuthError] = useState("");
+  const [analyticsMonth, setAnalyticsMonth] = useState(() => {
+    const nowWib = new Date(Date.now() + 7 * 60 * 60 * 1000);
+    return nowWib.toISOString().slice(0, 7);
+  });
   const [tab, setTab] = useState<TabType>("dashboard");
   const [darkMode, setDarkMode] = useState(false);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -1342,76 +1346,232 @@ export default function Home() {
           );
         })()}
 
-        {tab === "analytics" && (
-          <div className="space-y-4">
-            <h2 className="font-extrabold text-base">Analytics</h2>
-            <div className={`p-4 rounded-3xl border space-y-1.5 ${cardBg}`}>
-              <p className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-600">AI Monthly Review</p>
-              <p className="text-xs leading-relaxed font-medium">
-                {thisMonthExp === 0
-                  ? "No expenses recorded yet this month. Start logging daily transactions to unlock spending insights."
-                  : lastMonthExp > 0
-                    ? thisMonthExp <= lastMonthExp
-                      ? `Great job! Your spending is ${Math.round(((lastMonthExp - thisMonthExp) / lastMonthExp) * 100)}% lower than last month. Top category: ${categoryBreakdown[0]?.[0] || "General"}.`
-                      : `Heads up: Spending is ${Math.round(((thisMonthExp - lastMonthExp) / lastMonthExp) * 100)}% higher than last month, led by ${categoryBreakdown[0]?.[0] || "General"}.`
-                    : `You have spent Rp ${thisMonthExp.toLocaleString("id-ID")} this month, primarily on ${categoryBreakdown[0]?.[0] || "General"} (Rp ${(categoryBreakdown[0]?.[1] || 0).toLocaleString("id-ID")}).`}
-              </p>
-            </div>
-            <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
-              <div className="flex justify-between items-center">
-                <h3 className="font-bold text-xs text-neutral-400">Monthly Cashflow Summary</h3>
-                <span className="text-[11px] font-bold text-neutral-400">Avg/day: Rp {Math.round(thisMonthExp / Math.max(now.getDate(), 1)).toLocaleString("id-ID")}</span>
+        {tab === "analytics" && (() => {
+          const getWibMonth = (iso?: string) => {
+            if (!iso) return "";
+            return new Date(new Date(iso).getTime() + 7 * 60 * 60 * 1000).toISOString().slice(0, 7);
+          };
+
+          const availableMonths = Array.from(
+            new Set([analyticsMonth, ...transactions.map((t) => getWibMonth(t.created_at)).filter(Boolean)])
+          ).sort().reverse();
+
+          const monthTx = transactions.filter((t) => getWibMonth(t.created_at) === analyticsMonth);
+          const mIncome = monthTx.filter((t) => t.type === "income").reduce((a, b) => a + Number(b.amount), 0);
+          const mExpense = monthTx.filter((t) => t.type === "expense").reduce((a, b) => a + Number(b.amount), 0);
+          const mNet = mIncome - mExpense;
+          const savingsRate = mIncome > 0 ? Math.round(((mIncome - mExpense) / mIncome) * 100) : 0;
+
+          const [yr, mo] = analyticsMonth.split("-").map(Number);
+          const prevDate = new Date(Date.UTC(yr, mo - 2, 1));
+          const prevMonthKey = prevDate.toISOString().slice(0, 7);
+          const prevExpense = transactions
+            .filter((t) => getWibMonth(t.created_at) === prevMonthKey && t.type === "expense")
+            .reduce((a, b) => a + Number(b.amount), 0);
+          const diffPct = prevExpense > 0 ? Math.round(((mExpense - prevExpense) / prevExpense) * 100) : 0;
+
+          const nowWib = new Date(Date.now() + 7 * 60 * 60 * 1000);
+          const currentWibMonth = nowWib.toISOString().slice(0, 7);
+          const daysInMonth = new Date(yr, mo, 0).getDate();
+          const elapsedDays = analyticsMonth === currentWibMonth ? Math.max(nowWib.getUTCDate(), 1) : daysInMonth;
+          const dailyBurn = Math.round(mExpense / elapsedDays);
+          const projectedExpense = analyticsMonth === currentWibMonth ? dailyBurn * daysInMonth : mExpense;
+
+          const catMap: Record<string, number> = {};
+          monthTx.filter((t) => t.type === "expense").forEach((t) => {
+            const c = t.category || "Others";
+            catMap[c] = (catMap[c] || 0) + Number(t.amount);
+          });
+          const catList = Object.entries(catMap)
+            .map(([cat, amount]) => ({ cat, amount, pct: mExpense > 0 ? (amount / mExpense) * 100 : 0 }))
+            .sort((a, b) => b.amount - a.amount);
+
+          const palette = ["#10b981", "#3b82f6", "#f59e0b", "#ef4444", "#8b5cf6", "#ec4899", "#14b8a6"];
+          let cumPct = 0;
+          const gradientStops = catList.map((c, i) => {
+            const start = cumPct;
+            cumPct += c.pct;
+            return `${palette[i % palette.length]} ${start.toFixed(1)}% ${cumPct.toFixed(1)}%`;
+          }).join(", ");
+          const donutBg = catList.length > 0 ? `conic-gradient(${gradientStops})` : "#e5e5e5";
+
+          const accMap: Record<string, number> = {};
+          monthTx.filter((t) => t.type === "expense").forEach((t) => {
+            const a = t.account || "Cash";
+            accMap[a] = (accMap[a] || 0) + Number(t.amount);
+          });
+          const accList = Object.entries(accMap)
+            .map(([name, amount]) => ({ name, amount, pct: mExpense > 0 ? Math.round((amount / mExpense) * 100) : 0 }))
+            .sort((a, b) => b.amount - a.amount);
+
+          const top5Expenses = [...monthTx]
+            .filter((t) => t.type === "expense")
+            .sort((a, b) => Number(b.amount) - Number(a.amount))
+            .slice(0, 5);
+
+          return (
+            <div className="space-y-4">
+              {/* Header & Filter Bulan */}
+              <div className={`p-4 rounded-[28px] border flex justify-between items-center ${cardBg}`}>
+                <div>
+                  <p className="text-[11px] font-semibold text-neutral-400">Financial Report (WIB)</p>
+                  <h2 className="font-bold text-base">Analytics</h2>
+                </div>
+                <select
+                  value={analyticsMonth}
+                  onChange={(e) => setAnalyticsMonth(e.target.value)}
+                  className="px-3.5 py-2 rounded-2xl bg-neutral-500/10 text-xs font-bold focus:outline-none"
+                >
+                  {availableMonths.map((m) => (
+                    <option key={m} value={m}>
+                      {new Date(`${m}-01T00:00:00Z`).toLocaleDateString("id-ID", { month: "long", year: "numeric", timeZone: "UTC" })}
+                    </option>
+                  ))}
+                </select>
               </div>
-              <div className="grid grid-cols-2 gap-2.5 text-center">
-                <div className="p-3 rounded-2xl bg-neutral-500/5"><p className="text-[10px] text-neutral-400">Last Month Expense</p><p className="font-extrabold text-xs mt-1">Rp {lastMonthExp.toLocaleString("id-ID")}</p></div>
-                <div className="p-3 rounded-2xl bg-rose-500/10 text-rose-500"><p className="text-[10px]">This Month Expense</p><p className="font-extrabold text-xs mt-1">Rp {thisMonthExp.toLocaleString("id-ID")}</p></div>
-                <div className="p-3 rounded-2xl bg-emerald-500/10 text-emerald-500"><p className="text-[10px]">This Month Income</p><p className="font-extrabold text-xs mt-1">Rp {thisMonthInc.toLocaleString("id-ID")}</p></div>
-                <div className="p-3 rounded-2xl bg-[#1D1E20] dark:bg-white/10 text-sky-600"><p className="text-[10px]">This Month Net</p><p className="font-extrabold text-xs mt-1">{monthNet >= 0 ? "+" : ""}Rp {monthNet.toLocaleString("id-ID")}</p></div>
+
+              {/* 1. Cashflow Bulanan & Savings Rate */}
+              <div className={`p-5 rounded-[28px] border space-y-3.5 ${cardBg}`}>
+                <div className="flex justify-between items-center">
+                  <h3 className="font-bold text-sm">Cashflow &amp; Savings Rate</h3>
+                  <span className={`text-[11px] font-bold px-2.5 py-1 rounded-full ${savingsRate >= 20 ? "bg-emerald-500/15 text-emerald-600" : "bg-amber-500/15 text-amber-600"}`}>
+                    Savings: {savingsRate}%
+                  </span>
+                </div>
+                <div className="grid grid-cols-3 gap-2 text-xs">
+                  <div className="p-3 rounded-2xl bg-emerald-500/10">
+                    <p className="text-[10px] font-semibold text-neutral-400">Income</p>
+                    <p className="font-bold text-emerald-600 mt-0.5">Rp {mIncome.toLocaleString("id-ID")}</p>
+                  </div>
+                  <div className="p-3 rounded-2xl bg-rose-500/10">
+                    <p className="text-[10px] font-semibold text-neutral-400">Expense</p>
+                    <p className="font-bold text-rose-500 mt-0.5">Rp {mExpense.toLocaleString("id-ID")}</p>
+                  </div>
+                  <div className="p-3 rounded-2xl bg-neutral-500/10">
+                    <p className="text-[10px] font-semibold text-neutral-400">Net</p>
+                    <p className={`font-bold mt-0.5 ${mNet >= 0 ? "text-emerald-600" : "text-rose-500"}`}>
+                      {mNet >= 0 ? "+" : ""}Rp {mNet.toLocaleString("id-ID")}
+                    </p>
+                  </div>
+                </div>
+                {prevExpense > 0 && (
+                  <p className="text-xs text-neutral-400">
+                    vs bulan lalu (Rp {prevExpense.toLocaleString("id-ID")}):{" "}
+                    <span className={`font-bold ${diffPct <= 0 ? "text-emerald-600" : "text-rose-500"}`}>
+                      {diffPct <= 0 ? `lebih hemat ${Math.abs(diffPct)}%` : `lebih boros ${diffPct}%`}
+                    </span>
+                  </p>
+                )}
               </div>
-            </div>
-            <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
-              <div className="flex justify-between items-center">
-                <h3 className="font-bold text-xs text-neutral-400">Category Breakdown</h3>
-                <span className="text-[10px] text-neutral-400">Tap category for Pie Chart</span>
+
+              {/* 2. Daily Burn Rate & Proyeksi Akhir Bulan */}
+              <div className="grid grid-cols-2 gap-3">
+                <div className={`p-4 rounded-[28px] border ${cardBg}`}>
+                  <p className="text-[11px] font-semibold text-neutral-400">Daily Burn Rate</p>
+                  <p className="font-bold text-base mt-1 text-amber-500">Rp {dailyBurn.toLocaleString("id-ID")}</p>
+                  <p className="text-[10px] text-neutral-400 mt-0.5">Rata-rata {elapsedDays} hari</p>
+                </div>
+                <div className={`p-4 rounded-[28px] border ${cardBg}`}>
+                  <p className="text-[11px] font-semibold text-neutral-400">Est. Akhir Bulan</p>
+                  <p className="font-bold text-base mt-1 text-rose-500">Rp {projectedExpense.toLocaleString("id-ID")}</p>
+                  <p className="text-[10px] text-neutral-400 mt-0.5">Proyeksi {daysInMonth} hari</p>
+                </div>
               </div>
-              {categoryBreakdown.length === 0 && <p className="text-xs text-neutral-400">No expense data yet.</p>}
-              {categoryBreakdown.map(([cat, amt]) => {
-                const pct = totalExpense > 0 ? Math.round((amt / totalExpense) * 100) : 0;
-                return (
-                  <div key={cat} onClick={() => { setSelectedBreakdownCat(cat); setTab("cat_detail" as TabType); }} className="space-y-1.5 cursor-pointer active:scale-[0.99] transition py-1">
-                    <div className="flex justify-between items-center text-xs font-bold">
-                      <span className="flex items-center gap-2">
-                        <span className="w-6 h-6 rounded-lg bg-rose-500/15 text-rose-500 flex items-center justify-center">{getCategoryIcon(cat)}</span>
-                        {cat} ({pct}%)
-                      </span>
-                      <span className="text-rose-500">Rp {amt.toLocaleString("id-ID")} &gt;</span>
+
+              {/* 3. Spending Breakdown (Donut Chart + Clickable Categories) */}
+              <div className={`p-5 rounded-[28px] border space-y-4 ${cardBg}`}>
+                <div className="flex justify-between items-center">
+                  <h3 className="font-bold text-sm">Spending Breakdown</h3>
+                  <span className="text-[10px] font-semibold text-neutral-400">Tap kategori untuk detail</span>
+                </div>
+                {catList.length === 0 ? (
+                  <p className="text-xs text-neutral-400">Belum ada pengeluaran pada bulan ini.</p>
+                ) : (
+                  <div className="flex flex-col sm:flex-row items-center gap-5">
+                    <div className="relative w-32 h-32 rounded-full shrink-0 flex items-center justify-center" style={{ background: donutBg }}>
+                      <div className={`w-20 h-20 rounded-full flex flex-col items-center justify-center text-center ${darkMode ? "bg-[#1C1D1F]" : "bg-white"}`}>
+                        <span className="text-[10px] text-neutral-400">Total</span>
+                        <span className="text-xs font-bold">{catList.length} Kat.</span>
+                      </div>
                     </div>
-                    <div className="w-full h-2.5 rounded-full overflow-hidden" style={{ backgroundColor: darkMode ? "#262626" : "#E5E7EB" }}>
-                      <div className="h-full bg-rose-500 rounded-full transition-all" style={{ width: `${Math.max(pct, 6)}%` }} />
+                    <div className="flex-1 w-full space-y-2">
+                      {catList.map(({ cat, amount, pct }, idx) => (
+                        <div
+                          key={cat}
+                          onClick={() => { setSelectedBreakdownCat(cat); setTab("cat_detail" as TabType); }}
+                          className="space-y-1.5 cursor-pointer active:scale-[0.99] transition py-1"
+                        >
+                          <div className="flex justify-between text-xs">
+                            <span className="flex items-center gap-1.5 font-bold">
+                              <span className="w-2.5 h-2.5 rounded-full inline-block" style={{ backgroundColor: palette[idx % palette.length] }} />
+                              {cat}
+                            </span>
+                            <span className="font-semibold">
+                              Rp {amount.toLocaleString("id-ID")} ({Math.round(pct)}%)
+                            </span>
+                          </div>
+                          <div className="w-full h-1.5 bg-neutral-500/10 rounded-full overflow-hidden">
+                            <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: palette[idx % palette.length] }} />
+                          </div>
+                        </div>
+                      ))}
                     </div>
                   </div>
-                );
-              })}
-            </div>
-            <div className={`p-5 rounded-[28px] border space-y-4 ${cardBg}`}>
-              <div className="flex justify-between items-center">
-                <h3 className="font-extrabold text-sm">Daily Spending Pattern</h3>
-                <span className="text-[11px] text-neutral-400">By Day of Week</span>
+                )}
               </div>
-              <div className="grid grid-cols-7 gap-2 items-end h-24 pt-2">
-                {dailyPattern.map((d) => (
-                  <div key={d.day} className="flex flex-col items-center gap-2 h-full justify-end">
-                    <div
-                      className={`w-4 rounded-full transition-all ${d.sum > 0 ? "bg-rose-500" : "bg-rose-500/20"}`}
-                      style={{ height: `${d.sum > 0 ? Math.max(Math.round((d.sum / maxPattern) * 56), 16) : 14}px` }}
-                    />
-                    <span className="text-[11px] font-bold text-neutral-400">{d.day}</span>
-                  </div>
-                ))}
+
+              {/* 4. Account Distribution & Top 5 Largest Expenses */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className={`p-5 rounded-[28px] border space-y-3 ${cardBg}`}>
+                  <h3 className="font-bold text-sm">Spending by Account</h3>
+                  {accList.length === 0 ? (
+                    <p className="text-xs text-neutral-400">Belum ada data akun.</p>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {accList.map((a) => (
+                        <div key={a.name}>
+                          <div className="flex justify-between text-xs font-bold mb-1">
+                            <span>{a.name}</span>
+                            <span>Rp {a.amount.toLocaleString("id-ID")} ({a.pct}%)</span>
+                          </div>
+                          <div className="w-full h-2 bg-neutral-500/10 rounded-full overflow-hidden">
+                            <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${a.pct}%` }} />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className={`p-5 rounded-[28px] border space-y-3 ${cardBg}`}>
+                  <h3 className="font-bold text-sm">Top 5 Largest Expenses</h3>
+                  {top5Expenses.length === 0 ? (
+                    <p className="text-xs text-neutral-400">Belum ada pengeluaran.</p>
+                  ) : (
+                    <div className="space-y-2">
+                      {top5Expenses.map((t, i) => (
+                        <div
+                          key={t.id}
+                          onClick={() => setDetailTx(t)}
+                          className="flex justify-between items-center text-xs border-b border-neutral-500/10 pb-2 last:border-0 cursor-pointer"
+                        >
+                          <div className="truncate pr-2">
+                            <span className="font-bold text-emerald-600 mr-1.5">#{i + 1}</span>
+                            <span className="font-bold">{t.note}</span>
+                            <span className="text-neutral-400 ml-1.5">({t.category})</span>
+                          </div>
+                          <span className="font-bold text-rose-500 shrink-0">
+                            Rp {Number(t.amount).toLocaleString("id-ID")}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
       </div>
 
       {editingGoal && (

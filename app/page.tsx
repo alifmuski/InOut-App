@@ -105,22 +105,22 @@ const getAccountBrandBadge = (name: string, type?: string) => {
   }
   if (n.includes("ovo")) {
     return (
-      <img src="/ovo.svg" alt="OVO" className="w-9 h-9 rounded-xl object-cover shadow-sm shrink-0" />
+      <img src="/ovo.png" alt="OVO" className="w-9 h-9 rounded-xl object-cover shadow-sm shrink-0" />
     );
   }
   if (n.includes("dana")) {
     return (
-      <img src="/dana.svg" alt="DANA" className="w-9 h-9 rounded-xl object-cover shadow-sm shrink-0" />
+      <img src="/dana.png" alt="DANA" className="w-9 h-9 rounded-xl object-cover shadow-sm shrink-0" />
     );
   }
   if (n.includes("shopee")) {
     return (
-      <img src="/shopeepay.svg" alt="ShopeePay" className="w-9 h-9 rounded-xl object-cover shadow-sm shrink-0" />
+      <img src="/shopeepay.png" alt="ShopeePay" className="w-9 h-9 rounded-xl object-cover shadow-sm shrink-0" />
     );
   }
   if (n.includes("gopay")) {
     return (
-      <img src="/gopay.svg" alt="GoPay" className="w-9 h-9 rounded-xl object-cover shadow-sm shrink-0" />
+      <img src="/gopay.png" alt="GoPay" className="w-9 h-9 rounded-xl object-cover shadow-sm shrink-0" />
     );
   }
   if (type === "Cash" || n === "cash" || n === "tunai") {

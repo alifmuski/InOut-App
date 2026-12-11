@@ -1497,11 +1497,11 @@ export default function Home() {
                             key={acc.id}
                             onClick={() => setWalletCardIdx(origIdx)}
                             style={{
-                              marginTop: stackPos === 0 ? "0px" : "-102px",
+                              marginTop: stackPos === 0 ? "0px" : "-142px",
                               zIndex: stackPos + 1,
                               transform: isFront ? "scale(1) translateY(0px)" : `scale(${Math.max(0.92, 1 - depthFromFront * 0.03)}) translateY(0px)`,
                             }}
-                            className={`relative overflow-hidden bg-gradient-to-br ${grad} p-5 rounded-[24px] shadow-[0_14px_30px_-8px_rgba(0,0,0,0.35)] border border-white/20 ring-1 ring-inset ring-white/25 cursor-pointer transition-all duration-300 ease-out ${
+                            className={`relative overflow-hidden min-h-[196px] flex flex-col justify-between bg-gradient-to-br ${grad} p-5 rounded-[26px] shadow-[0_14px_30px_-8px_rgba(0,0,0,0.35)] border border-white/20 ring-1 ring-inset ring-white/25 cursor-pointer transition-all duration-300 ease-out ${
                               isFront ? "opacity-100" : "opacity-95 hover:-translate-y-1.5"
                             }`}
                           >
@@ -1540,7 +1540,7 @@ export default function Home() {
                             </div>
 
                             {/* Isi Saldo Utama + Chip EMV & Nomor Kartu Tersamar */}
-                            <div className="relative z-10 mt-6 flex items-end justify-between gap-2">
+                            <div className="relative z-10 mt-auto pt-6 flex items-end justify-between gap-2">
                               <div>
                                 <p className="text-[10px] font-semibold uppercase tracking-wider opacity-75">
                                   {tr("BALANCE", "SALDO")}

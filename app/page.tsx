@@ -189,6 +189,7 @@ export default function Home() {
   const [showQuickMenu, setShowQuickMenu] = useState(false);
   const [walletCardIdx, setWalletCardIdx] = useState(0);
   const [touchStartX, setTouchStartX] = useState<number | null>(null);
+  const [dragOffsetX, setDragOffsetX] = useState<number>(0);
   const [lang, setLang] = useState<"en" | "id">("en");
   useEffect(() => {
     const saved = localStorage.getItem("inout_lang");
@@ -1462,102 +1463,134 @@ export default function Home() {
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    {/* Tumpukan Kartu Akun Interaktif (Swipe Kiri/Kanan & Tap Kartu Belakang) */}
-                    <div
-                      onTouchStart={(e) => setTouchStartX(e.touches[0].clientX)}
-                      onTouchEnd={(e) => {
-                        if (touchStartX === null || accountBalances.length <= 1) return;
-                        const diff = e.changedTouches[0].clientX - touchStartX;
-                        if (Math.abs(diff) > 35) {
-                          if (diff < 0) {
-                            setWalletCardIdx((safeIdx + 1) % accountBalances.length);
-                          } else {
-                            setWalletCardIdx((safeIdx - 1 + accountBalances.length) % accountBalances.length);
-                          }
-                        }
-                        setTouchStartX(null);
-                      }}
-                      className="relative pt-1 select-none touch-pan-y"
-                    >
-                      {orderedCards.map(({ acc, origIdx }, stackPos) => {
-                        const isFront = stackPos === orderedCards.length - 1;
-                        const depthFromFront = orderedCards.length - 1 - stackPos;
-                        const nAcc = acc.name.toLowerCase();
-                        const grad =
-                          nAcc.includes("mandiri") || nAcc.includes("livin")
-                            ? "from-[#FDB813] via-[#F59E0B] to-[#D97706] text-[#1D1E20]"
-                            : nAcc.includes("shopee")
-                            ? "from-[#EE4D2D] to-[#C83214] text-white"
-                            : nAcc.includes("bca")
-                            ? "from-[#00529C] to-[#003366] text-white"
-                            : nAcc.includes("bri")
-                            ? "from-[#00529C] via-[#003B75] to-[#E65100] text-white"
-                            : nAcc.includes("ovo")
-                            ? "from-[#4C3494] to-[#2B1963] text-white"
-                            : nAcc.includes("dana")
-                            ? "from-[#118EEA] to-[#0B67B2] text-white"
-                            : nAcc.includes("gopay")
-                            ? "from-[#00AED6] to-[#007B9A] text-white"
-                            : acc.type === "Cash" || nAcc === "cash" || nAcc === "tunai"
-                            ? "from-emerald-600 to-emerald-800 text-white"
-                            : cardGradients[origIdx % cardGradients.length];
-                        return (
-                          <div
-                            key={acc.id}
-                            onClick={() => setWalletCardIdx(origIdx)}
-                            style={{
-                              marginTop: stackPos === 0 ? "0px" : "-146px",
-                              zIndex: stackPos + 1,
-                              transform: isFront ? "scale(1)" : `scale(${Math.max(0.92, 1 - depthFromFront * 0.03)})`,
-                            }}
-                            className={`relative overflow-hidden min-h-[186px] flex flex-col justify-between bg-gradient-to-br ${grad} px-5 py-4 rounded-[24px] shadow-[0_12px_28px_-6px_rgba(0,0,0,0.3)] border border-white/15 cursor-pointer transition-all duration-300 ease-out ${
-                              isFront ? "opacity-100" : "opacity-95 hover:-translate-y-1"
-                            }`}
-                          >
-                            {/* Dekorasi Lingkaran Lembut seperti pada Gambar Referensi */}
-                            <div className="pointer-events-none absolute -right-10 -bottom-12 w-44 h-44 rounded-full bg-white/10" />
-                            <div className="pointer-events-none absolute left-10 top-6 w-36 h-36 rounded-full bg-black/10" />
+                    {/* Tumpukan Kartu Akun Interaktif (60fps GPU Swipe & Fixed Container Height) */}
+                    {(() => {
+                      const totalCards = accountBalances.length;
+                      const visibleBack = Math.min(Math.max(totalCards - 1, 0), 3);
+                      const stackHeight = 188 + visibleBack * 34;
 
-                            {/* Baris Atas: Berbeda antara Kartu Belakang (Strip Tipis) dan Kartu Depan */}
-                            {isFront ? (
-                              <div className="relative z-10 flex justify-between items-center pt-0.5">
-                                <div className="flex items-center gap-3">
-                                  {getAccountBrandBadge(acc.name, acc.type)}
-                                  <span className="font-extrabold text-sm tracking-wide uppercase">{acc.name}</span>
-                                </div>
-                                <div className="flex items-center gap-1.5 opacity-85">
-                                  <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
-                                    <path d="M8.5 14.5a5 5 0 0 1 0-5" />
-                                    <path d="M11.5 17a8.5 8.5 0 0 1 0-10" />
-                                    <path d="M14.5 19.5a12 12 0 0 1 0-15" />
-                                  </svg>
-                                  <span className="text-[11px] font-bold uppercase tracking-wider">
-                                    {acc.type === "Cash" ? tr("CASH", "TUNAI") : tr("ACCOUNT", "REKENING")}
-                                  </span>
+                      return (
+                        <div
+                          onTouchStart={(e) => {
+                            setTouchStartX(e.touches[0].clientX);
+                            setDragOffsetX(0);
+                          }}
+                          onTouchMove={(e) => {
+                            if (touchStartX === null || totalCards <= 1) return;
+                            const delta = e.touches[0].clientX - touchStartX;
+                            setDragOffsetX(Math.max(-140, Math.min(140, delta)));
+                          }}
+                          onTouchEnd={() => {
+                            if (touchStartX !== null && totalCards > 1) {
+                              if (dragOffsetX < -42) {
+                                setWalletCardIdx((safeIdx + 1) % totalCards);
+                              } else if (dragOffsetX > 42) {
+                                setWalletCardIdx((safeIdx - 1 + totalCards) % totalCards);
+                              }
+                            }
+                            setTouchStartX(null);
+                            setDragOffsetX(0);
+                          }}
+                          style={{ height: `${stackHeight}px` }}
+                          className="relative w-full select-none touch-pan-y overflow-visible"
+                        >
+                          {accountBalances.map((acc, origIdx) => {
+                            const depthFromFront = (origIdx - safeIdx + totalCards) % totalCards;
+                            const isFront = depthFromFront === 0;
+                            const isVisible = depthFromFront <= visibleBack;
+                            const clampedDepth = Math.min(depthFromFront, visibleBack);
+                            const yOffset = (visibleBack - clampedDepth) * 34;
+                            const scale = isFront ? 1 : Math.max(0.91, 1 - clampedDepth * 0.03);
+                            const zIndex = totalCards - depthFromFront;
+
+                            const nAcc = acc.name.toLowerCase();
+                            const grad =
+                              nAcc.includes("mandiri") || nAcc.includes("livin")
+                                ? "from-[#FDB813] via-[#F59E0B] to-[#D97706] text-[#1D1E20]"
+                                : nAcc.includes("shopee")
+                                ? "from-[#EE4D2D] to-[#C83214] text-white"
+                                : nAcc.includes("bca")
+                                ? "from-[#00529C] to-[#003366] text-white"
+                                : nAcc.includes("bri")
+                                ? "from-[#00529C] via-[#003B75] to-[#E65100] text-white"
+                                : nAcc.includes("ovo")
+                                ? "from-[#4C3494] to-[#2B1963] text-white"
+                                : nAcc.includes("dana")
+                                ? "from-[#118EEA] to-[#0B67B2] text-white"
+                                : nAcc.includes("gopay")
+                                ? "from-[#00AED6] to-[#007B9A] text-white"
+                                : acc.type === "Cash" || nAcc === "cash" || nAcc === "tunai"
+                                ? "from-emerald-600 to-emerald-800 text-white"
+                                : cardGradients[origIdx % cardGradients.length];
+
+                            const activeX = isFront ? dragOffsetX : 0;
+                            const activeRot = isFront ? dragOffsetX * 0.035 : 0;
+
+                            return (
+                              <div
+                                key={acc.id}
+                                onClick={() => {
+                                  if (Math.abs(dragOffsetX) < 8) setWalletCardIdx(origIdx);
+                                }}
+                                style={{
+                                  zIndex,
+                                  opacity: isVisible ? 1 : 0,
+                                  pointerEvents: isVisible ? "auto" : "none",
+                                  transform: `translate3d(${activeX}px, ${yOffset}px, 0) rotate(${activeRot}deg) scale(${scale})`,
+                                  transition:
+                                    isFront && dragOffsetX !== 0
+                                      ? "none"
+                                      : "transform 420ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms ease",
+                                  willChange: "transform",
+                                }}
+                                className={`absolute left-0 right-0 top-0 overflow-hidden h-[188px] flex flex-col justify-between bg-gradient-to-br ${grad} px-5 py-4 rounded-[24px] shadow-[0_12px_28px_-6px_rgba(0,0,0,0.3)] border border-white/15 cursor-pointer`}
+                              >
+                                {/* Dekorasi Lingkaran Lembut */}
+                                <div className="pointer-events-none absolute -right-10 -bottom-12 w-44 h-44 rounded-full bg-white/10" />
+                                <div className="pointer-events-none absolute left-10 top-6 w-36 h-36 rounded-full bg-black/10" />
+
+                                {/* Baris Atas: Strip Tipis untuk Kartu Belakang, Logo + Nama + Contactless untuk Kartu Depan */}
+                                {isFront ? (
+                                  <div className="relative z-10 flex justify-between items-center pt-0.5">
+                                    <div className="flex items-center gap-3">
+                                      {getAccountBrandBadge(acc.name, acc.type)}
+                                      <span className="font-extrabold text-sm tracking-wide uppercase">{acc.name}</span>
+                                    </div>
+                                    <div className="flex items-center gap-1.5 opacity-85">
+                                      <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+                                        <path d="M8.5 14.5a5 5 0 0 1 0-5" />
+                                        <path d="M11.5 17a8.5 8.5 0 0 1 0-10" />
+                                        <path d="M14.5 19.5a12 12 0 0 1 0-15" />
+                                      </svg>
+                                      <span className="text-[11px] font-bold uppercase tracking-wider">
+                                        {acc.type === "Cash" ? tr("CASH", "TUNAI") : tr("ACCOUNT", "REKENING")}
+                                      </span>
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <div className="relative z-10 flex justify-between items-center -mt-1">
+                                    <span className="font-extrabold text-[11px] tracking-wide uppercase opacity-95">{acc.name}</span>
+                                    <span className="text-[11px] font-bold opacity-95">
+                                      {hideBalance ? "Rp ••••••" : `Rp ${Number(acc.currentBalance || 0).toLocaleString("id-ID")}`}
+                                    </span>
+                                  </div>
+                                )}
+
+                                {/* Bagian Bawah Kartu Depan: Label SALDO + Nominal Besar */}
+                                <div className="relative z-10 mt-auto pt-8">
+                                  <p className="text-[10px] font-bold uppercase tracking-wider opacity-75">
+                                    {tr("BALANCE", "SALDO")}
+                                  </p>
+                                  <p className="text-2xl font-extrabold tracking-tight mt-0.5 whitespace-nowrap">
+                                    {hideBalance ? "Rp •••••••" : `Rp ${Number(acc.currentBalance || 0).toLocaleString("id-ID")}`}
+                                  </p>
                                 </div>
                               </div>
-                            ) : (
-                              <div className="relative z-10 flex justify-between items-center -mt-1">
-                                <span className="font-extrabold text-[11px] tracking-wide uppercase opacity-95">{acc.name}</span>
-                                <span className="text-[11px] font-bold opacity-95">
-                                  {hideBalance ? "Rp ••••••" : `Rp ${Number(acc.currentBalance || 0).toLocaleString("id-ID")}`}
-                                </span>
-                              </div>
-                            )}
-
-                            {/* Bagian Bawah Kartu Depan: Label SALDO + Nominal Besar */}
-                            <div className="relative z-10 mt-auto pt-8">
-                              <p className="text-[10px] font-bold uppercase tracking-wider opacity-75">
-                                {tr("BALANCE", "SALDO")}
-                              </p>
-                              <p className="text-2xl font-extrabold tracking-tight mt-0.5 whitespace-nowrap">
-                                {hideBalance ? "Rp •••••••" : `Rp ${Number(acc.currentBalance || 0).toLocaleString("id-ID")}`}
-                              </p>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
+                            );
+                          })}
+                        </div>
+                      );
+                    })()}
 
                     {/* Indikator garis geser & petunjuk */}
                     <div className="flex flex-col items-center gap-1.5 pt-1.5">

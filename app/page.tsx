@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import { createClient, User } from "@supabase/supabase-js";
-import { ShieldCheck, Stethoscope, Plane, Laptop, Smartphone, Home as HomeIcon, Heart, TrendingUp, Settings, Utensils, Car, ShoppingBag, Zap, Gamepad2, HeartPulse, GraduationCap, Briefcase, Coins, Eye, EyeOff, Camera, Mic, Lock, Unlock, X, Pencil, ChevronLeft, Send, Trash2, Plus, LogOut, Search, Sun, Moon, Target, LayoutGrid, Receipt, BarChart3 , Fingerprint, Download } from "lucide-react";
+import { ShieldCheck, Stethoscope, Plane, Laptop, Smartphone, Home as HomeIcon, Heart, TrendingUp, Settings, Globe, Utensils, Car, ShoppingBag, Zap, Gamepad2, HeartPulse, GraduationCap, Briefcase, Coins, Eye, EyeOff, Camera, Mic, Lock, Unlock, X, Pencil, ChevronLeft, Send, Trash2, Plus, LogOut, Search, Sun, Moon, Target, LayoutGrid, Receipt, BarChart3 , Fingerprint, Download } from "lucide-react";
 
 const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
 type TabType = "dashboard" | "history" | "goals" | "analytics";
@@ -118,7 +118,15 @@ export default function Home() {
   const [biometricId, setBiometricId] = useState<string>("");
   const [offlineCount, setOfflineCount] = useState<number>(0);
   const [showAddTx, setShowAddTx] = useState(false);
-  const [showSettings, setShowSettings] = useState(false);
+  const [lang, setLang] = useState<"en" | "id">("en");
+  useEffect(() => {
+    const saved = localStorage.getItem("inout_lang");
+    if (saved === "id" || saved === "en") setLang(saved);
+  }, []);
+  const changeLang = (val: "en" | "id") => {
+    setLang(val);
+    localStorage.setItem("inout_lang", val);
+  };
   const [newUsername, setNewUsername] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [settingsMsg, setSettingsMsg] = useState("");
@@ -747,7 +755,7 @@ export default function Home() {
           <div className="flex items-center gap-2">
             <button onClick={togglePinLock} className={`p-2.5 rounded-full border ${cardBg}`} title="App PIN Lock">{appPin ? <Lock size={16} className="text-emerald-500" /> : <Unlock size={16} />}</button>
             <button onClick={() => setDarkMode(!darkMode)} className={`p-2.5 rounded-full border ${cardBg}`}>{darkMode ? <Sun size={16} /> : <Moon size={16} />}</button>
-            <button onClick={() => { setNewUsername((user.user_metadata?.username as string) || user.email?.split("@")[0] || ""); setSettingsMsg(""); setDeleteConfirmText(""); setShowSettings(true); }} className={`p-2.5 rounded-full border ${cardBg}`} title="Settings"><Settings size={16} /></button>
+            <button onClick={() => { setNewUsername((user.user_metadata?.username as string) || user.email?.split("@")[0] || ""); setSettingsMsg(""); setDeleteConfirmText(""); setTab("settings" as TabType); }} className={`p-2.5 rounded-full border ${cardBg}`} title="Settings"><Settings size={16} /></button>
             <button onClick={() => supabase.auth.signOut()} className={`p-2.5 rounded-full border ${cardBg}`}><LogOut size={16} /></button>
           </div>
         </div>
@@ -835,6 +843,99 @@ export default function Home() {
             </div>
           );
         })()}
+
+                {(tab as string) === "settings" && (
+          <div className="space-y-4 pb-6">
+            <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center gap-3">
+                <button type="button" onClick={() => setTab("dashboard")} className={`p-2.5 rounded-full border ${cardBg}`}>
+                  <ChevronLeft size={18} />
+                </button>
+                <div>
+                  <p className="text-[11px] font-semibold text-neutral-400">{lang === "id" ? "Preferensi & Keamanan" : "Preferences & Security"}</p>
+                  <h2 className="font-bold text-lg">{lang === "id" ? "Pengaturan" : "Settings"}</h2>
+                </div>
+              </div>
+            </div>
+
+            {/* Language Selector Card */}
+            <div className={`p-4 rounded-[26px] border space-y-3 ${cardBg}`}>
+              <div className="flex items-center gap-2">
+                <Globe size={16} className="text-emerald-600" />
+                <h3 className="font-bold text-sm">{lang === "id" ? "Bahasa Aplikasi" : "App Language"}</h3>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => changeLang("en")}
+                  className={`py-2.5 px-3 rounded-2xl text-xs font-bold border transition ${
+                    lang === "en"
+                      ? "bg-[#1D1E20] text-white border-[#1D1E20]"
+                      : "bg-neutral-500/5 border-neutral-500/15 opacity-75"
+                  }`}
+                >
+                  English (US)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => changeLang("id")}
+                  className={`py-2.5 px-3 rounded-2xl text-xs font-bold border transition ${
+                    lang === "id"
+                      ? "bg-[#1D1E20] text-white border-[#1D1E20]"
+                      : "bg-neutral-500/5 border-neutral-500/15 opacity-75"
+                  }`}
+                >
+                  Bahasa Indonesia
+                </button>
+              </div>
+              <button type="button" onClick={() => setTab("dashboard")} className="p-1.5 rounded-full bg-neutral-500/10"><X size={16} /></button>
+            </div>
+
+            {settingsMsg && (
+              <p className="text-xs font-semibold px-3.5 py-2.5 rounded-2xl bg-emerald-500/10 text-emerald-600">
+                {settingsMsg}
+              </p>
+            )}
+
+            <form onSubmit={handleUpdateProfile} className="space-y-2.5 border-b border-neutral-500/10 pb-4">
+              <p className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider">Profile &amp; Security</p>
+              <div className="space-y-1">
+                <label className="text-[11px] font-bold text-neutral-400">Username</label>
+                <input type="text" placeholder="Your display name" value={newUsername} onChange={(e) => setNewUsername(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold focus:outline-none" />
+              </div>
+              <div className="space-y-1">
+                <label className="text-[11px] font-bold text-neutral-400">New Password (Optional)</label>
+                <input type="password" placeholder="Min 6 characters" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs focus:outline-none" />
+              </div>
+              <button type="submit" className="w-full bg-[#1D1E20] text-white py-2.5 rounded-2xl text-xs font-bold">Save Profile</button>
+            </form>
+
+            <div className="space-y-2 border-b border-neutral-500/10 pb-4">
+              <p className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider">Biometric &amp; Data Backup</p>
+              <div className="grid grid-cols-2 gap-2">
+                <button type="button" onClick={registerFingerprint} className={`py-2.5 px-3 rounded-2xl border text-xs font-bold flex items-center justify-center gap-1.5 ${cardBg}`}>
+                  <Fingerprint size={15} className="text-emerald-500" /> {biometricId ? "Fingerprint Active" : "Setup Fingerprint"}
+                </button>
+                <button type="button" onClick={exportTransactionsCSV} className={`py-2.5 px-3 rounded-2xl border text-xs font-bold flex items-center justify-center gap-1.5 ${cardBg}`}>
+                  <Download size={15} /> Export CSV
+                </button>
+              </div>
+              {offlineCount > 0 && (
+                <p className="text-[11px] text-amber-500 font-semibold">{offlineCount} offline transaction(s) waiting to sync.</p>
+              )}
+            </div>
+
+            <div className="space-y-2.5 pt-1">
+              <p className="text-[11px] font-bold text-rose-500 uppercase tracking-wider">Danger Zone</p>
+              <p className="text-[11px] text-neutral-400">Deleting your account permanently removes all transactions, accounts, budgets, and goals.</p>
+              <div className="flex gap-2">
+                <input type="text" placeholder="Type DELETE" value={deleteConfirmText} onChange={(e) => setDeleteConfirmText(e.target.value)} className="flex-1 px-3.5 py-2 rounded-xl bg-rose-500/10 text-xs font-bold text-rose-500 focus:outline-none" />
+                <button type="button" onClick={handleDeleteUserAccount} className="bg-rose-500 text-white px-4 py-2 rounded-xl text-xs font-bold shrink-0">Delete Account</button>
+              </div>
+            </div>
+
+          </div>
+        )}
 
         {tab === "dashboard" && (
           <div className="space-y-5">
@@ -1424,7 +1525,7 @@ export default function Home() {
                 >
                   {availableMonths.map((m) => (
                     <option key={m} value={m}>
-                      {new Date(`${m}-01T00:00:00Z`).toLocaleDateString("id-ID", { month: "long", year: "numeric", timeZone: "UTC" })}
+                      {new Date(`${m}-01T00:00:00Z`).toLocaleDateString(lang === "id" ? "id-ID" : "en-US", { month: "long", year: "numeric", timeZone: "UTC" })}
                     </option>
                   ))}
                 </select>
@@ -1456,9 +1557,9 @@ export default function Home() {
                 </div>
                 {prevExpense > 0 && (
                   <p className="text-xs text-neutral-400">
-                    vs bulan lalu (Rp {prevExpense.toLocaleString("id-ID")}):{" "}
+                    {lang === "id" ? "vs bulan lalu (" : "vs last month ("}Rp {prevExpense.toLocaleString("id-ID")}):{" "}
                     <span className={`font-bold ${diffPct <= 0 ? "text-emerald-600" : "text-rose-500"}`}>
-                      {diffPct <= 0 ? `lebih hemat ${Math.abs(diffPct)}%` : `lebih boros ${diffPct}%`}
+                      {diffPct <= 0 ? `${lang === "id" ? `lebih hemat ${Math.abs(diffPct)}%` : `${Math.abs(diffPct)}% less`}` : `${lang === "id" ? `lebih boros ${diffPct}%` : `${diffPct}% more`}`}
                     </span>
                   </p>
                 )}
@@ -1472,7 +1573,7 @@ export default function Home() {
                   <p className="text-[10px] text-neutral-400 mt-0.5">Rata-rata {elapsedDays} hari</p>
                 </div>
                 <div className={`p-4 rounded-[28px] border ${cardBg}`}>
-                  <p className="text-[11px] font-semibold text-neutral-400">Est. Akhir Bulan</p>
+                  <p className="text-[11px] font-semibold text-neutral-400">{lang === "id" ? "Est. Akhir Bulan" : "Month-End Est."}</p>
                   <p className="font-bold text-base mt-1 text-rose-500">Rp {projectedExpense.toLocaleString("id-ID")}</p>
                   <p className="text-[10px] text-neutral-400 mt-0.5">Proyeksi {daysInMonth} hari</p>
                 </div>
@@ -1482,16 +1583,16 @@ export default function Home() {
               <div className={`p-5 rounded-[28px] border space-y-4 ${cardBg}`}>
                 <div className="flex justify-between items-center">
                   <h3 className="font-bold text-sm">Spending Breakdown</h3>
-                  <span className="text-[10px] font-semibold text-neutral-400">Tap kategori untuk detail</span>
+                  <span className="text-[10px] font-semibold text-neutral-400">{lang === "id" ? "Tap kategori untuk detail" : "Tap category for details"}</span>
                 </div>
                 {catList.length === 0 ? (
-                  <p className="text-xs text-neutral-400">Belum ada pengeluaran pada bulan ini.</p>
+                  <p className="text-xs text-neutral-400">{lang === "id" ? "Belum ada pengeluaran pada bulan ini." : "No expenses recorded this month."}</p>
                 ) : (
                   <div className="flex flex-col sm:flex-row items-center gap-5">
                     <div className="relative w-32 h-32 rounded-full shrink-0 flex items-center justify-center" style={{ background: donutBg }}>
                       <div className={`w-20 h-20 rounded-full flex flex-col items-center justify-center text-center ${darkMode ? "bg-[#1C1D1F]" : "bg-white"}`}>
                         <span className="text-[10px] text-neutral-400">Total</span>
-                        <span className="text-xs font-bold">{catList.length} Kat.</span>
+                        <span className="text-xs font-bold">{catList.length} {lang === "id" ? "Kat." : "Cat."}</span>
                       </div>
                     </div>
                     <div className="flex-1 w-full space-y-2">
@@ -1525,7 +1626,7 @@ export default function Home() {
                 <div className={`p-5 rounded-[28px] border space-y-3 ${cardBg}`}>
                   <h3 className="font-bold text-sm">Spending by Account</h3>
                   {accList.length === 0 ? (
-                    <p className="text-xs text-neutral-400">Belum ada data akun.</p>
+                    <p className="text-xs text-neutral-400">{lang === "id" ? "Belum ada data akun." : "No account data yet."}</p>
                   ) : (
                     <div className="space-y-2.5">
                       {accList.map((a) => (
@@ -1546,7 +1647,7 @@ export default function Home() {
                 <div className={`p-5 rounded-[28px] border space-y-3 ${cardBg}`}>
                   <h3 className="font-bold text-sm">Top 5 Largest Expenses</h3>
                   {top5Expenses.length === 0 ? (
-                    <p className="text-xs text-neutral-400">Belum ada pengeluaran.</p>
+                    <p className="text-xs text-neutral-400">{lang === "id" ? "Belum ada pengeluaran." : "No expenses yet."}</p>
                   ) : (
                     <div className="space-y-2">
                       {top5Expenses.map((t, i) => (
@@ -1758,62 +1859,7 @@ export default function Home() {
         </div>
       )}
 
-      {showSettings && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center p-4">
-          <div className={`w-full max-w-md p-5 rounded-[32px] border shadow-2xl space-y-4 ${cardBg}`}>
-            <div className="flex justify-between items-center">
-              <div>
-                <h3 className="font-extrabold text-base">Settings</h3>
-                <p className="text-[11px] text-neutral-400">{user.email}</p>
-              </div>
-              <button type="button" onClick={() => setShowSettings(false)} className="p-1.5 rounded-full bg-neutral-500/10"><X size={16} /></button>
-            </div>
-
-            {settingsMsg && (
-              <p className="text-xs font-semibold px-3.5 py-2.5 rounded-2xl bg-emerald-500/10 text-emerald-600">
-                {settingsMsg}
-              </p>
-            )}
-
-            <form onSubmit={handleUpdateProfile} className="space-y-2.5 border-b border-neutral-500/10 pb-4">
-              <p className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider">Profile &amp; Security</p>
-              <div className="space-y-1">
-                <label className="text-[11px] font-bold text-neutral-400">Username</label>
-                <input type="text" placeholder="Your display name" value={newUsername} onChange={(e) => setNewUsername(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold focus:outline-none" />
-              </div>
-              <div className="space-y-1">
-                <label className="text-[11px] font-bold text-neutral-400">New Password (Optional)</label>
-                <input type="password" placeholder="Min 6 characters" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs focus:outline-none" />
-              </div>
-              <button type="submit" className="w-full bg-[#1D1E20] text-white py-2.5 rounded-2xl text-xs font-bold">Save Profile</button>
-            </form>
-
-            <div className="space-y-2 border-b border-neutral-500/10 pb-4">
-              <p className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider">Biometric &amp; Data Backup</p>
-              <div className="grid grid-cols-2 gap-2">
-                <button type="button" onClick={registerFingerprint} className={`py-2.5 px-3 rounded-2xl border text-xs font-bold flex items-center justify-center gap-1.5 ${cardBg}`}>
-                  <Fingerprint size={15} className="text-emerald-500" /> {biometricId ? "Fingerprint Active" : "Setup Fingerprint"}
-                </button>
-                <button type="button" onClick={exportTransactionsCSV} className={`py-2.5 px-3 rounded-2xl border text-xs font-bold flex items-center justify-center gap-1.5 ${cardBg}`}>
-                  <Download size={15} /> Export CSV
-                </button>
-              </div>
-              {offlineCount > 0 && (
-                <p className="text-[11px] text-amber-500 font-semibold">{offlineCount} offline transaction(s) waiting to sync.</p>
-              )}
-            </div>
-
-            <div className="space-y-2.5 pt-1">
-              <p className="text-[11px] font-bold text-rose-500 uppercase tracking-wider">Danger Zone</p>
-              <p className="text-[11px] text-neutral-400">Deleting your account permanently removes all transactions, accounts, budgets, and goals.</p>
-              <div className="flex gap-2">
-                <input type="text" placeholder="Type DELETE" value={deleteConfirmText} onChange={(e) => setDeleteConfirmText(e.target.value)} className="flex-1 px-3.5 py-2 rounded-xl bg-rose-500/10 text-xs font-bold text-rose-500 focus:outline-none" />
-                <button type="button" onClick={handleDeleteUserAccount} className="bg-rose-500 text-white px-4 py-2 rounded-xl text-xs font-bold shrink-0">Delete Account</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      
 
       {showAddTx && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center p-4">

@@ -93,21 +93,13 @@ const getAccountBrandBadge = (name: string, type?: string) => {
   }
   if (n.includes("bri")) {
     return (
-      <span className="w-9 h-9 rounded-xl bg-[#00529C] flex items-center justify-center shadow-sm shrink-0 p-1">
-        <svg viewBox="0 0 40 40" className="w-full h-full" fill="none">
-          <text x="20" y="18" textAnchor="middle" fill="white" fontFamily="Arial, sans-serif" fontWeight="900" fontSize="14.5" letterSpacing="-0.4">BRI</text>
-          <text x="20" y="32" textAnchor="middle" fill="#F37021" fontFamily="Arial, sans-serif" fontWeight="900" fontSize="14.5" letterSpacing="-0.4">mo</text>
-        </svg>
-      </span>
+      <img src="/bri.png" alt="BRI" className="w-9 h-9 rounded-xl object-cover shadow-sm shrink-0" />
     );
   }
   if (n.includes("mandiri") || n.includes("livin")) {
     return (
-      <span className="w-9 h-9 rounded-xl bg-[#003D79] flex items-center justify-center shadow-sm shrink-0 px-1">
-        <svg viewBox="0 0 56 36" className="w-full h-auto" fill="none">
-          <text x="27" y="21" textAnchor="middle" fill="#FFB81C" fontFamily="Georgia, serif" fontStyle="italic" fontWeight="900" fontSize="17" letterSpacing="-0.5">livin&apos;</text>
-          <text x="28" y="30" textAnchor="middle" fill="#FFB81C" fontFamily="Arial, sans-serif" fontWeight="700" fontSize="6.5">by mandiri</text>
-        </svg>
+      <span className="w-9 h-9 rounded-xl bg-[#003D79] flex items-center justify-center shadow-sm shrink-0 p-1 overflow-hidden">
+        <img src="/mandiri.png" alt="Mandiri" className="w-full h-full object-contain" />
       </span>
     );
   }

@@ -909,11 +909,11 @@ export default function Home() {
               <p className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider">{tr("Profile & Security", "Profil & Keamanan")}</p>
               <div className="space-y-1">
                 <label className="text-[11px] font-bold text-neutral-400">Username</label>
-                <input type="text" placeholder="Your display name" value={newUsername} onChange={(e) => setNewUsername(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold focus:outline-none" />
+                <input type="text" placeholder={tr("Your display name", "Nama tampilan Anda")} value={newUsername} onChange={(e) => setNewUsername(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold focus:outline-none" />
               </div>
               <div className="space-y-1">
                 <label className="text-[11px] font-bold text-neutral-400">{tr("New Password (Optional)", "Kata Sandi Baru (Opsional)")}</label>
-                <input type="password" placeholder="Min 6 characters" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs focus:outline-none" />
+                <input type="password" placeholder={tr("Min 6 characters", "Minimal 6 karakter")} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs focus:outline-none" />
               </div>
               <button type="submit" className="w-full bg-[#1D1E20] text-white py-2.5 rounded-2xl text-xs font-bold">{tr("Save Profile", "Simpan Profil")}</button>
             </form>
@@ -1175,7 +1175,7 @@ export default function Home() {
                   </select>
                 </div>
                 <input type="text" inputMode="numeric" required placeholder="Target Rp (e.g. 10.000.000)" value={gTarget} onChange={(e) => setGTarget(formatThousand(e.target.value))} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
-                <button type="submit" className="w-full bg-[#1D1E20] text-white py-2.5 rounded-xl text-xs font-bold">Create Goal</button>
+                <button type="submit" className="w-full bg-[#1D1E20] text-white py-2.5 rounded-xl text-xs font-bold">{tr("Create Goal", "Buat Target")}</button>
               </form>
             )}
             <div className="space-y-3">
@@ -1692,7 +1692,7 @@ export default function Home() {
             </div>
             <input type="text" required placeholder="Goal Title" value={editGTitle} onChange={(e) => setEditGTitle(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
             <input type="text" inputMode="numeric" required placeholder="Target Amount Rp" value={editGTarget} onChange={(e) => setEditGTarget(formatThousand(e.target.value))} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
-            <button type="submit" className="w-full bg-[#1D1E20] text-white py-2.5 rounded-xl text-xs font-bold">Save Goal</button>
+            <button type="submit" className="w-full bg-[#1D1E20] text-white py-2.5 rounded-xl text-xs font-bold">{tr("Save Goal", "Simpan Target")}</button>
           </form>
         </div>
       )}
@@ -1823,7 +1823,7 @@ export default function Home() {
                 <div className="flex justify-between"><span className="text-neutral-400">Date</span><span className="font-bold">{dateStr}</span></div>
                 <div className="flex justify-between"><span className="text-neutral-400">Time</span><span className="font-bold">{timeStr} WIB</span></div>
                 <div className="flex justify-between"><span className="text-neutral-400">Account / Type</span><span className="font-bold">{detailTx.account || "Cash"} ({accTypeLabel})</span></div>
-                <div className="flex justify-between"><span className="text-neutral-400">Category</span><span className="font-bold">{detailTx.category}</span></div>
+                <div className="flex justify-between"><span className="text-neutral-400">{tr("Category", "Kategori")}</span><span className="font-bold">{detailTx.category}</span></div>
               </div>
 
               <div className="flex gap-2">
@@ -1843,7 +1843,7 @@ export default function Home() {
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-5">
           <form onSubmit={saveEditTx} className={`w-full max-w-sm p-5 rounded-[28px] border space-y-3 ${cardBg}`}>
             <div className="flex justify-between items-center">
-              <h3 className="font-extrabold text-sm">Edit Transaction</h3>
+              <h3 className="font-extrabold text-sm">{tr("Edit Transaction", "Edit Transaksi")}</h3>
               <button type="button" onClick={() => setEditingTx(null)} className="text-xs text-neutral-400 font-bold">Cancel</button>
             </div>
             <div className="grid grid-cols-2 gap-2">
@@ -1862,7 +1862,7 @@ export default function Home() {
               <label className="text-[10px] font-bold text-neutral-400">Date &amp; Time (WIB)</label>
               <input type="datetime-local" required value={editDateTime} onChange={(e) => setEditDateTime(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold focus:outline-none" />
             </div>
-            <button type="submit" className="w-full bg-[#1D1E20] text-white py-2.5 rounded-xl text-xs font-bold">Save Changes</button>
+            <button type="submit" className="w-full bg-[#1D1E20] text-white py-2.5 rounded-xl text-xs font-bold">{tr("Save Changes", "Simpan Perubahan")}</button>
           </form>
         </div>
       )}
@@ -1873,7 +1873,7 @@ export default function Home() {
         <div className="fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center p-4">
           <div className={`w-full max-w-md p-5 rounded-[32px] border shadow-2xl space-y-4 ${cardBg}`}>
             <div className="flex justify-between items-center">
-              <h3 className="font-extrabold text-base">Add Transaction</h3>
+              <h3 className="font-extrabold text-base">{tr("Add Transaction", "Tambah Transaksi")}</h3>
               <button type="button" onClick={() => setShowAddTx(false)} className="p-1.5 rounded-full bg-neutral-500/10"><X size={16} /></button>
             </div>
 
@@ -2015,7 +2015,7 @@ export default function Home() {
                 <select value={mAcc} onChange={(e) => setMAcc(e.target.value)} className="w-full px-3 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold focus:outline-none">
                   {["Cash", ...accounts.map((a) => a.name)].filter((v, i, a) => a.indexOf(v) === i).map((acc) => (<option key={acc} value={acc}>Account: {acc}</option>))}
                 </select>
-                <button type="submit" className="w-full bg-[#1D1E20] text-white py-3 rounded-2xl text-xs font-bold">Save Transaction</button>
+                <button type="submit" className="w-full bg-[#1D1E20] text-white py-3 rounded-2xl text-xs font-bold">{tr("Save Transaction", "Simpan Transaksi")}</button>
               </form>
             </div>
           </div>

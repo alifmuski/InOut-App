@@ -78,6 +78,71 @@ const fromWibDateTimeLocal = (val: string) => {
 const formatThousand = (val: string) => { const d = val.replace(/\D/g, ""); return d ? Number(d).toLocaleString("id-ID") : ""; };
 const parseNumber = (val: string) => Number(val.replace(/\D/g, "")) || 0;
 
+const getAccountBrandBadge = (name: string, type?: string) => {
+  const n = name.toLowerCase();
+  if (n.includes("bca")) {
+    return (
+      <span className="w-8 h-8 rounded-xl bg-[#00529C] text-white font-black text-[10px] tracking-tighter flex items-center justify-center shadow-sm shrink-0">
+        BCA
+      </span>
+    );
+  }
+  if (n.includes("bri")) {
+    return (
+      <span className="w-8 h-8 rounded-xl bg-[#00529C] text-[#F37021] font-black text-[10px] tracking-tighter flex items-center justify-center border border-[#F37021]/40 shadow-sm shrink-0">
+        BRI
+      </span>
+    );
+  }
+  if (n.includes("mandiri")) {
+    return (
+      <span className="w-8 h-8 rounded-xl bg-[#003D79] text-[#FFB81C] font-extrabold text-[9px] tracking-tight flex items-center justify-center shadow-sm shrink-0">
+        MDR
+      </span>
+    );
+  }
+  if (n.includes("ovo")) {
+    return (
+      <span className="w-8 h-8 rounded-xl bg-[#4C3494] text-white font-black text-[10px] flex items-center justify-center shadow-sm shrink-0">
+        OVO
+      </span>
+    );
+  }
+  if (n.includes("dana")) {
+    return (
+      <span className="w-8 h-8 rounded-xl bg-[#118EEA] text-white font-black text-[9px] flex items-center justify-center shadow-sm shrink-0">
+        DANA
+      </span>
+    );
+  }
+  if (n.includes("shopee")) {
+    return (
+      <span className="w-8 h-8 rounded-xl bg-[#EE4D2D] text-white font-black text-[11px] flex items-center justify-center shadow-sm shrink-0">
+        S
+      </span>
+    );
+  }
+  if (n.includes("gopay")) {
+    return (
+      <span className="w-8 h-8 rounded-xl bg-[#00AED6] text-white font-black text-[10px] flex items-center justify-center shadow-sm shrink-0">
+        GP
+      </span>
+    );
+  }
+  if (type === "Cash" || n === "cash" || n === "tunai") {
+    return (
+      <span className="w-8 h-8 rounded-xl bg-emerald-600 text-white font-black text-[11px] flex items-center justify-center shadow-sm shrink-0">
+        Rp
+      </span>
+    );
+  }
+  return (
+    <span className="w-8 h-8 rounded-xl bg-neutral-700 text-white font-extrabold text-[10px] uppercase flex items-center justify-center shadow-sm shrink-0">
+      {name.slice(0, 3)}
+    </span>
+  );
+};
+
 export default function Home() {
   const [user, setUser] = useState<User | null>(null);
   const [authChecking, setAuthChecking] = useState(true);
@@ -159,7 +224,8 @@ export default function Home() {
   const [showAddAcc, setShowAddAcc] = useState(false);
   const [showAccountsModal, setShowAccountsModal] = useState(false);
   const [accName, setAccName] = useState("");
-  const [accType, setAccType] = useState("Bank");
+  const [accType, setAccType] = useState("Cash");
+  const [accCustomMode, setAccCustomMode] = useState(false);
   const [accInit, setAccInit] = useState("");
   const [editingAcc, setEditingAcc] = useState<Account | null>(null);
   const [showTransfer, setShowTransfer] = useState(false);
@@ -980,7 +1046,7 @@ export default function Home() {
                 <div onClick={(e) => e.stopPropagation()} className="flex items-center gap-1.5 shrink-0">
                   <button
                     type="button"
-                    onClick={() => { setShowAddAcc(!showAddAcc); setShowTransfer(false); }}
+                    onClick={() => { const next = !showAddAcc; setShowAddAcc(next); setShowTransfer(false); if (next) { setAccType("Cash"); setAccName("Cash"); setAccInit(""); setAccCustomMode(false); } }}
                     className="text-white text-[11px] font-bold flex items-center gap-1 bg-white/10 hover:bg-white/15 px-3 py-1.5 rounded-full transition"
                   >
                     <Plus size={12} /> {tr("Account", "Akun")}
@@ -1191,18 +1257,166 @@ export default function Home() {
             )}
 
             {showAddAcc && (
-              <form onSubmit={addAccount} className={`p-4 rounded-3xl border space-y-2.5 ${cardBg}`}>
-                <div className="flex gap-1.5 overflow-x-auto pb-1">
-                  {[{ n: "BCA", t: "Bank" }, { n: "Mandiri", t: "Bank" }, { n: "BRI", t: "Bank" }, { n: "GoPay", t: "E-Wallet" }, { n: "OVO", t: "E-Wallet" }, { n: "DANA", t: "E-Wallet" }].map((p) => (
-                    <button key={p.n} type="button" onClick={() => { setAccName(p.n); setAccType(p.t); }} className="px-2.5 py-1 rounded-full bg-neutral-500/10 text-[11px] font-bold shrink-0">+ {p.n}</button>
-                  ))}
+              <form onSubmit={addAccount} className={`p-4 rounded-[26px] border space-y-3.5 shadow-sm ${cardBg}`}>
+                <div className="flex justify-between items-center">
+                  <p className="text-xs font-extrabold">{tr("Add New Account", "Tambah Akun Baru")}</p>
+                  <button
+                    type="button"
+                    onClick={() => setShowAddAcc(false)}
+                    className="p-1 rounded-full bg-neutral-500/10 text-neutral-400 hover:text-neutral-600"
+                  >
+                    <X size={14} />
+                  </button>
                 </div>
+
+                {/* Step 1: Pilih Tipe Akun (Cash, Bank, E-Wallet) */}
                 <div className="grid grid-cols-3 gap-2">
-                  <input type="text" required placeholder={tr("Account Name", "Nama Akun")} value={accName} onChange={(e) => setAccName(e.target.value)} className="px-3 py-2 rounded-xl bg-neutral-500/10 text-xs" />
-                  <select value={accType} onChange={(e) => setAccType(e.target.value)} className="px-3 py-2 rounded-xl bg-neutral-500/10 text-xs"><option value="Bank">{tr("Bank", "Bank")}</option><option value="E-Wallet">{tr("E-Wallet", "E-Wallet")}</option><option value="Cash">{tr("Cash", "Tunai")}</option></select>
-                  <input type="text" inputMode="numeric" required placeholder={tr("Initial Rp", "Awal Rp")} value={accInit} onChange={(e) => setAccInit(formatThousand(e.target.value))} className="px-3 py-2 rounded-xl bg-neutral-500/10 text-xs" />
+                  {[
+                    { id: "Cash", label: tr("Cash", "Tunai"), icon: "💵" },
+                    { id: "Bank", label: "Bank", icon: "🏦" },
+                    { id: "E-Wallet", label: "E-Wallet", icon: "📱" },
+                  ].map((item) => {
+                    const active = accType === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          setAccType(item.id);
+                          setAccCustomMode(false);
+                          if (item.id === "Cash") {
+                            setAccName("Cash");
+                          } else {
+                            setAccName("");
+                          }
+                        }}
+                        className={`py-2.5 px-2 rounded-2xl border text-xs font-bold flex flex-col items-center gap-1 transition ${
+                          active
+                            ? "bg-[#1D1E20] text-white border-[#1D1E20] shadow-sm"
+                            : "bg-neutral-500/5 border-neutral-500/15 opacity-75 hover:opacity-100"
+                        }`}
+                      >
+                        <span className="text-sm">{item.icon}</span>
+                        <span>{item.label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
-                <button type="submit" className="w-full bg-[#1D1E20] text-white py-2 rounded-xl text-xs font-bold">{tr("Save Account", "Simpan Akun")}</button>
+
+                {/* Step 2A: Jika pilih Bank -> BCA, BRI, Mandiri + Logo */}
+                {accType === "Bank" && (
+                  <div className="space-y-2">
+                    <p className="text-[11px] font-semibold text-neutral-400">{tr("Select Bank", "Pilih Bank")}</p>
+                    <div className="grid grid-cols-4 gap-2">
+                      {["BCA", "BRI", "Mandiri"].map((bank) => {
+                        const selected = !accCustomMode && accName === bank;
+                        return (
+                          <button
+                            key={bank}
+                            type="button"
+                            onClick={() => { setAccCustomMode(false); setAccName(bank); }}
+                            className={`p-2 rounded-2xl border flex flex-col items-center gap-1.5 transition ${
+                              selected
+                                ? "border-emerald-600 bg-emerald-500/10 ring-1 ring-emerald-600"
+                                : "border-neutral-500/15 bg-neutral-500/5 hover:bg-neutral-500/10"
+                            }`}
+                          >
+                            {getAccountBrandBadge(bank, "Bank")}
+                            <span className="text-[10px] font-bold">{bank}</span>
+                          </button>
+                        );
+                      })}
+                      <button
+                        type="button"
+                        onClick={() => { setAccCustomMode(true); setAccName(""); }}
+                        className={`p-2 rounded-2xl border flex flex-col items-center justify-center gap-1.5 transition ${
+                          accCustomMode
+                            ? "border-emerald-600 bg-emerald-500/10 ring-1 ring-emerald-600"
+                            : "border-neutral-500/15 bg-neutral-500/5 hover:bg-neutral-500/10"
+                        }`}
+                      >
+                        <span className="w-8 h-8 rounded-xl bg-neutral-500/15 flex items-center justify-center text-xs font-bold">+</span>
+                        <span className="text-[10px] font-bold">{tr("Other", "Lainnya")}</span>
+                      </button>
+                    </div>
+                    {accCustomMode && (
+                      <input
+                        type="text"
+                        required
+                        placeholder={tr("Bank Name (e.g. BNI, CIMB)", "Nama Bank (cth. BNI, CIMB)")}
+                        value={accName}
+                        onChange={(e) => setAccName(e.target.value)}
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold focus:outline-none"
+                      />
+                    )}
+                  </div>
+                )}
+
+                {/* Step 2B: Jika pilih E-Wallet -> OVO, DANA, ShopeePay, GoPay + Logo */}
+                {accType === "E-Wallet" && (
+                  <div className="space-y-2">
+                    <p className="text-[11px] font-semibold text-neutral-400">{tr("Select E-Wallet", "Pilih E-Wallet")}</p>
+                    <div className="grid grid-cols-4 gap-2">
+                      {["OVO", "DANA", "ShopeePay", "GoPay"].map((ew) => {
+                        const selected = !accCustomMode && accName === ew;
+                        return (
+                          <button
+                            key={ew}
+                            type="button"
+                            onClick={() => { setAccCustomMode(false); setAccName(ew); }}
+                            className={`p-2 rounded-2xl border flex flex-col items-center gap-1.5 transition ${
+                              selected
+                                ? "border-emerald-600 bg-emerald-500/10 ring-1 ring-emerald-600"
+                                : "border-neutral-500/15 bg-neutral-500/5 hover:bg-neutral-500/10"
+                            }`}
+                          >
+                            {getAccountBrandBadge(ew, "E-Wallet")}
+                            <span className="text-[10px] font-bold truncate max-w-full">{ew}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Step 3: Input Saldo Awal (Muncul langsung untuk Cash, atau setelah Bank / E-Wallet dipilih) */}
+                {(accType === "Cash" || accName.trim().length > 0 || accCustomMode) && (
+                  <div className="space-y-2.5 pt-1">
+                    <div className="flex items-center gap-2.5 p-2.5 rounded-2xl bg-neutral-500/5 border border-neutral-500/10">
+                      {getAccountBrandBadge(accName || accType, accType)}
+                      <div className="flex-1 min-w-0">
+                        <p className="text-[10px] font-semibold text-neutral-400">
+                          {accType === "Cash" ? tr("Cash Account", "Akun Tunai") : accType}
+                        </p>
+                        <p className="text-xs font-extrabold truncate">{accName || tr("Custom Account", "Akun Kustom")}</p>
+                      </div>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-bold text-neutral-400">
+                        {tr("Initial Amount (Rp)", "Saldo Awal (Rp)")}
+                      </label>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        required
+                        autoFocus
+                        placeholder="Rp 0"
+                        value={accInit}
+                        onChange={(e) => setAccInit(formatThousand(e.target.value))}
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-sm font-extrabold focus:outline-none"
+                      />
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={!accName.trim() || accInit === ""}
+                      className="w-full bg-[#1D1E20] disabled:opacity-40 text-white py-3 rounded-2xl text-xs font-bold transition"
+                    >
+                      {tr("Save Account", "Simpan Akun")}
+                    </button>
+                  </div>
+                )}
               </form>
             )}
 

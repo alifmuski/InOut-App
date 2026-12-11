@@ -120,6 +120,7 @@ export default function Home() {
   const [showAddTx, setShowAddTx] = useState(false);
   const [showQuickMenu, setShowQuickMenu] = useState(false);
   const [walletCardIdx, setWalletCardIdx] = useState(0);
+  const [touchStartX, setTouchStartX] = useState<number | null>(null);
   const [lang, setLang] = useState<"en" | "id">("en");
   useEffect(() => {
     const saved = localStorage.getItem("inout_lang");
@@ -1403,33 +1404,61 @@ export default function Home() {
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    {/* Tumpukan Kartu Akun Interaktif (Apple Wallet Style) */}
-                    <div className="relative pt-1">
+                    {/* Tumpukan Kartu Akun Interaktif (Swipe Kiri/Kanan & Tap Kartu Belakang) */}
+                    <div
+                      onTouchStart={(e) => setTouchStartX(e.touches[0].clientX)}
+                      onTouchEnd={(e) => {
+                        if (touchStartX === null || accountBalances.length <= 1) return;
+                        const diff = e.changedTouches[0].clientX - touchStartX;
+                        if (Math.abs(diff) > 35) {
+                          if (diff < 0) {
+                            setWalletCardIdx((safeIdx + 1) % accountBalances.length);
+                          } else {
+                            setWalletCardIdx((safeIdx - 1 + accountBalances.length) % accountBalances.length);
+                          }
+                        }
+                        setTouchStartX(null);
+                      }}
+                      className="relative pt-1 select-none touch-pan-y"
+                    >
                       {orderedCards.map(({ acc, origIdx }, stackPos) => {
                         const isFront = stackPos === orderedCards.length - 1;
+                        const depthFromFront = orderedCards.length - 1 - stackPos;
                         const grad = cardGradients[origIdx % cardGradients.length];
                         return (
                           <div
                             key={acc.id}
                             onClick={() => setWalletCardIdx(origIdx)}
-                            style={{ marginTop: stackPos === 0 ? "0px" : "-46px", zIndex: stackPos + 1 }}
-                            className={`relative bg-gradient-to-br ${grad} p-5 rounded-[24px] shadow-lg border border-white/15 cursor-pointer transition-all duration-300 ${
-                              isFront ? "scale-100" : "scale-[0.97] opacity-95 hover:-translate-y-1"
+                            style={{
+                              marginTop: stackPos === 0 ? "0px" : "-82px",
+                              zIndex: stackPos + 1,
+                              transform: isFront ? "scale(1) translateY(0px)" : `scale(${Math.max(0.92, 1 - depthFromFront * 0.03)}) translateY(0px)`,
+                            }}
+                            className={`relative bg-gradient-to-br ${grad} p-5 rounded-[24px] shadow-xl border border-white/15 cursor-pointer transition-all duration-300 ease-out ${
+                              isFront ? "opacity-100" : "opacity-95 hover:-translate-y-1.5"
                             }`}
                           >
+                            {/* Header Bar Kartu (Selalu terlihat mengintip di tumpukan belakang) */}
                             <div className="flex justify-between items-center">
                               <div className="flex items-center gap-2">
-                                <div className="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center">
-                                  <Wallet size={15} />
+                                <div className="w-7 h-7 rounded-lg bg-white/15 flex items-center justify-center">
+                                  <Wallet size={14} />
                                 </div>
-                                <span className="font-extrabold text-sm tracking-wide uppercase">{acc.name}</span>
+                                <span className="font-extrabold text-xs tracking-wide uppercase">{acc.name}</span>
                               </div>
-                              <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-white/15">
-                                {acc.type || "Account"}
-                              </span>
+                              {isFront ? (
+                                <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white/15">
+                                  {acc.type || "Account"}
+                                </span>
+                              ) : (
+                                <span className="text-xs font-bold text-white/90">
+                                  {hideBalance ? "Rp ••••••" : `Rp ${Number(acc.currentBalance || 0).toLocaleString("id-ID")}`}
+                                </span>
+                              )}
                             </div>
 
-                            <div className="mt-6">
+                            {/* Isi Saldo Utama Kartu Depan */}
+                            <div className="mt-7">
                               <p className="text-[10px] font-semibold uppercase tracking-wider text-white/70">
                                 {tr("BALANCE", "SALDO")}
                               </p>
@@ -1442,22 +1471,22 @@ export default function Home() {
                       })}
                     </div>
 
-                    {/* Indikator titik & petunjuk */}
-                    <div className="flex flex-col items-center gap-1 pt-1">
+                    {/* Indikator garis geser & petunjuk */}
+                    <div className="flex flex-col items-center gap-1.5 pt-1.5">
                       <div className="flex items-center gap-1.5">
                         {accountBalances.map((a, idx) => (
                           <button
                             key={a.id}
                             type="button"
                             onClick={() => setWalletCardIdx(idx)}
-                            className={`h-1.5 rounded-full transition-all ${
+                            className={`h-1.5 rounded-full transition-all duration-300 ${
                               safeIdx === idx ? "w-5 bg-[#1D1E20] dark:bg-white" : "w-1.5 bg-neutral-400/40"
                             }`}
                           />
                         ))}
                       </div>
                       <p className="text-[11px] text-neutral-400">
-                        {tr("Tap a card to bring it to front", "Ketuk kartu untuk melihat detail saldo akun")}
+                        {tr("Swipe card to switch account", "Geser kartu untuk berganti akun")}
                       </p>
                     </div>
                   </div>
@@ -2408,95 +2437,110 @@ export default function Home() {
         </div>
       )}
 
-      {/* Speed-Dial Menu Overlay saat tombol + diketuk */}
-      {showQuickMenu && (
+      {/* Speed-Dial Menu Overlay dengan Animasi Stagger & Rotasi Tombol + */}
+      <div
+        onClick={() => setShowQuickMenu(false)}
+        className={`fixed inset-0 z-40 bg-black/45 backdrop-blur-sm flex flex-col justify-end pb-24 px-6 transition-all duration-300 ${
+          showQuickMenu ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
+        }`}
+      >
         <div
-          onClick={() => setShowQuickMenu(false)}
-          className="fixed inset-0 z-40 bg-black/45 backdrop-blur-sm flex flex-col justify-end pb-24 px-6 transition-opacity"
+          onClick={(e) => e.stopPropagation()}
+          className="max-w-md mx-auto w-full flex flex-col items-end pr-6 space-y-3"
         >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="max-w-md mx-auto w-full flex flex-col items-end pr-6 space-y-3"
+          {/* 1. Tabungan / Savings (muncul paling akhir saat buka) */}
+          <button
+            type="button"
+            style={{ transitionDelay: showQuickMenu ? "160ms" : "0ms" }}
+            onClick={() => { setShowQuickMenu(false); setShowAddGoal(true); setTab("goals"); }}
+            className={`flex items-center gap-3 group transition-all duration-300 ease-out ${
+              showQuickMenu ? "opacity-100 translate-y-0 scale-100" : "opacity-0 translate-y-6 scale-90"
+            }`}
           >
-            {/* 1. Tabungan / Savings */}
-            <button
-              type="button"
-              onClick={() => { setShowQuickMenu(false); setShowAddGoal(true); setTab("goals"); }}
-              className="flex items-center gap-3 group"
-            >
-              <span className="px-4 py-2 rounded-full bg-[#1D1E20] text-white text-xs font-bold shadow-lg border border-white/10">
-                {tr("Savings Goal", "Tabungan")}
-              </span>
-              <div className="w-11 h-11 rounded-full bg-emerald-600 text-white shadow-lg flex items-center justify-center group-active:scale-95 transition">
-                <PiggyBank size={19} />
-              </div>
-            </button>
+            <span className="px-4 py-2 rounded-full bg-[#1D1E20] text-white text-xs font-bold shadow-lg border border-white/10">
+              {tr("Savings Goal", "Tabungan")}
+            </span>
+            <div className="w-11 h-11 rounded-full bg-emerald-600 text-white shadow-lg flex items-center justify-center group-active:scale-95 transition">
+              <PiggyBank size={19} />
+            </div>
+          </button>
 
-            {/* 2. Hutang & Cicilan / Debts & Bills */}
-            <button
-              type="button"
-              onClick={() => { setShowQuickMenu(false); setShowAddDebt(true); setTab("goals"); }}
-              className="flex items-center gap-3 group"
-            >
-              <span className="px-4 py-2 rounded-full bg-[#1D1E20] text-white text-xs font-bold shadow-lg border border-white/10">
-                {tr("Debts & Bills", "Hutang & Cicilan")}
-              </span>
-              <div className="w-11 h-11 rounded-full bg-amber-500 text-white shadow-lg flex items-center justify-center group-active:scale-95 transition">
-                <FileText size={19} />
-              </div>
-            </button>
+          {/* 2. Hutang & Cicilan */}
+          <button
+            type="button"
+            style={{ transitionDelay: showQuickMenu ? "120ms" : "0ms" }}
+            onClick={() => { setShowQuickMenu(false); setShowAddDebt(true); setTab("goals"); }}
+            className={`flex items-center gap-3 group transition-all duration-300 ease-out ${
+              showQuickMenu ? "opacity-100 translate-y-0 scale-100" : "opacity-0 translate-y-6 scale-90"
+            }`}
+          >
+            <span className="px-4 py-2 rounded-full bg-[#1D1E20] text-white text-xs font-bold shadow-lg border border-white/10">
+              {tr("Debts & Bills", "Hutang & Cicilan")}
+            </span>
+            <div className="w-11 h-11 rounded-full bg-amber-500 text-white shadow-lg flex items-center justify-center group-active:scale-95 transition">
+              <FileText size={19} />
+            </div>
+          </button>
 
-            {/* 3. Transfer/Bayar */}
-            <button
-              type="button"
-              onClick={() => {
-                setShowQuickMenu(false);
-                setTfFrom(accounts[0]?.name || "");
-                setTfTo(accounts[1]?.name || "");
-                setShowTransfer(true);
-                setShowAddAcc(false);
-                setTab("dashboard");
-              }}
-              className="flex items-center gap-3 group"
-            >
-              <span className="px-4 py-2 rounded-full bg-[#1D1E20] text-white text-xs font-bold shadow-lg border border-white/10">
-                {tr("Transfer / Pay", "Transfer/Bayar")}
-              </span>
-              <div className="w-11 h-11 rounded-full bg-blue-600 text-white shadow-lg flex items-center justify-center group-active:scale-95 transition">
-                <ArrowLeftRight size={19} />
-              </div>
-            </button>
+          {/* 3. Transfer/Bayar */}
+          <button
+            type="button"
+            style={{ transitionDelay: showQuickMenu ? "80ms" : "0ms" }}
+            onClick={() => {
+              setShowQuickMenu(false);
+              setTfFrom(accounts[0]?.name || "");
+              setTfTo(accounts[1]?.name || "");
+              setShowTransfer(true);
+              setShowAddAcc(false);
+              setTab("dashboard");
+            }}
+            className={`flex items-center gap-3 group transition-all duration-300 ease-out ${
+              showQuickMenu ? "opacity-100 translate-y-0 scale-100" : "opacity-0 translate-y-6 scale-90"
+            }`}
+          >
+            <span className="px-4 py-2 rounded-full bg-[#1D1E20] text-white text-xs font-bold shadow-lg border border-white/10">
+              {tr("Transfer / Pay", "Transfer/Bayar")}
+            </span>
+            <div className="w-11 h-11 rounded-full bg-blue-600 text-white shadow-lg flex items-center justify-center group-active:scale-95 transition">
+              <ArrowLeftRight size={19} />
+            </div>
+          </button>
 
-            {/* 4. Pengeluaran / Expense */}
-            <button
-              type="button"
-              onClick={() => { setShowQuickMenu(false); setEditType("expense"); setShowAddTx(true); }}
-              className="flex items-center gap-3 group"
-            >
-              <span className="px-4 py-2 rounded-full bg-[#1D1E20] text-white text-xs font-bold shadow-lg border border-white/10">
-                {tr("Expense", "Pengeluaran")}
-              </span>
-              <div className="w-11 h-11 rounded-full bg-rose-500 text-white shadow-lg flex items-center justify-center group-active:scale-95 transition">
-                <Minus size={20} strokeWidth={2.8} />
-              </div>
-            </button>
+          {/* 4. Pengeluaran / Expense */}
+          <button
+            type="button"
+            style={{ transitionDelay: showQuickMenu ? "40ms" : "0ms" }}
+            onClick={() => { setShowQuickMenu(false); setEditType("expense"); setShowAddTx(true); }}
+            className={`flex items-center gap-3 group transition-all duration-300 ease-out ${
+              showQuickMenu ? "opacity-100 translate-y-0 scale-100" : "opacity-0 translate-y-6 scale-90"
+            }`}
+          >
+            <span className="px-4 py-2 rounded-full bg-[#1D1E20] text-white text-xs font-bold shadow-lg border border-white/10">
+              {tr("Expense", "Pengeluaran")}
+            </span>
+            <div className="w-11 h-11 rounded-full bg-rose-500 text-white shadow-lg flex items-center justify-center group-active:scale-95 transition">
+              <Minus size={20} strokeWidth={2.8} />
+            </div>
+          </button>
 
-            {/* 5. Pemasukan / Income */}
-            <button
-              type="button"
-              onClick={() => { setShowQuickMenu(false); setEditType("income"); setShowAddTx(true); }}
-              className="flex items-center gap-3 group"
-            >
-              <span className="px-4 py-2 rounded-full bg-[#1D1E20] text-white text-xs font-bold shadow-lg border border-white/10">
-                {tr("Income", "Pemasukan")}
-              </span>
-              <div className="w-11 h-11 rounded-full bg-emerald-500 text-white shadow-lg flex items-center justify-center group-active:scale-95 transition">
-                <Plus size={20} strokeWidth={2.8} />
-              </div>
-            </button>
-          </div>
+          {/* 5. Pemasukan / Income (muncul paling pertama dari bawah) */}
+          <button
+            type="button"
+            style={{ transitionDelay: showQuickMenu ? "0ms" : "0ms" }}
+            onClick={() => { setShowQuickMenu(false); setEditType("income"); setShowAddTx(true); }}
+            className={`flex items-center gap-3 group transition-all duration-300 ease-out ${
+              showQuickMenu ? "opacity-100 translate-y-0 scale-100" : "opacity-0 translate-y-6 scale-90"
+            }`}
+          >
+            <span className="px-4 py-2 rounded-full bg-[#1D1E20] text-white text-xs font-bold shadow-lg border border-white/10">
+              {tr("Income", "Pemasukan")}
+            </span>
+            <div className="w-11 h-11 rounded-full bg-emerald-500 text-white shadow-lg flex items-center justify-center group-active:scale-95 transition">
+              <Plus size={20} strokeWidth={2.8} />
+            </div>
+          </button>
         </div>
-      )}
+      </div>
 
       <div className="fixed bottom-4 left-4 right-4 z-50">
         <div className="max-w-md mx-auto h-16 px-6 rounded-[32px] bg-[#1D1E20] border border-white/10 shadow-2xl flex justify-between items-center relative">
@@ -2505,9 +2549,13 @@ export default function Home() {
           <button
             type="button"
             onClick={() => setShowQuickMenu(!showQuickMenu)}
-            className="w-14 h-14 -mt-7 rounded-full bg-white text-[#1D1E20] border-4 border-[#1D1E20] shadow-xl flex items-center justify-center hover:scale-105 active:scale-95 transition"
+            className="w-14 h-14 -mt-7 rounded-full bg-white text-[#1D1E20] border-4 border-[#1D1E20] shadow-xl flex items-center justify-center hover:scale-105 active:scale-95 transition-transform duration-300"
           >
-            {showQuickMenu ? <X size={24} strokeWidth={2.5} /> : <Plus size={26} strokeWidth={2.5} />}
+            <Plus
+              size={26}
+              strokeWidth={2.5}
+              className={`transition-transform duration-300 ease-out ${showQuickMenu ? "rotate-45" : "rotate-0"}`}
+            />
           </button>
           <button onClick={() => { setShowQuickMenu(false); setTab("goals"); }} className={`p-2 transition ${tab === "goals" ? "text-white scale-110" : "text-neutral-500"}`}><Target size={21} /></button>
           <button onClick={() => { setShowQuickMenu(false); setTab("analytics"); }} className={`p-2 transition ${tab === "analytics" ? "text-white scale-110" : "text-neutral-500"}`}><BarChart3 size={21} /></button>

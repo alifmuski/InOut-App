@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import { createClient, User } from "@supabase/supabase-js";
-import { ShieldCheck, Stethoscope, Plane, Laptop, Smartphone, Home as HomeIcon, Heart, TrendingUp, Settings, Globe, Utensils, Car, ShoppingBag, Zap, Gamepad2, HeartPulse, GraduationCap, Briefcase, Coins, Eye, EyeOff, Camera, Mic, Lock, Unlock, X, Pencil, ChevronLeft, Send, Trash2, Plus, LogOut, Search, Sun, Moon, Target, LayoutGrid, Receipt, BarChart3 , Fingerprint, Download } from "lucide-react";
+import { ShieldCheck, Stethoscope, Plane, Laptop, Smartphone, Home as HomeIcon, Heart, TrendingUp, Settings, Globe, Utensils, Car, ShoppingBag, Zap, Gamepad2, HeartPulse, GraduationCap, Briefcase, Coins, Eye, EyeOff, Camera, Mic, Lock, Unlock, X, Pencil, ChevronLeft, Send, Trash2, Plus, LogOut, Search, Sun, Moon, Target, LayoutGrid, Receipt, BarChart3 , Fingerprint, Download , Check } from "lucide-react";
 
 const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
 type TabType = "dashboard" | "history" | "goals" | "analytics";
@@ -126,6 +126,7 @@ export default function Home() {
   const changeLang = (val: "en" | "id") => {
     setLang(val);
     localStorage.setItem("inout_lang", val);
+    setSettingsMsg(val === "id" ? "Bahasa diubah ke Bahasa Indonesia ✓" : "Language switched to English (US) ✓");
   };
   const tr = (en: string, id: string) => (lang === "id" ? id : en);
   const [newUsername, setNewUsername] = useState("");
@@ -861,35 +862,41 @@ export default function Home() {
 
             {/* Language Selector Card */}
             <div className={`p-4 rounded-[26px] border space-y-3 ${cardBg}`}>
-              <div className="flex items-center gap-2">
-                <Globe size={16} className="text-emerald-600" />
-                <h3 className="font-bold text-sm">{lang === "id" ? "Bahasa Aplikasi" : "App Language"}</h3>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Globe size={16} className="text-emerald-600" />
+                  <h3 className="font-bold text-sm">{tr("App Language", "Bahasa Aplikasi")}</h3>
+                </div>
+                <span className="text-[11px] font-bold text-emerald-600">
+                  {lang === "id" ? "Bahasa Indonesia ✓" : "English (US) ✓"}
+                </span>
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
                   onClick={() => changeLang("en")}
-                  className={`py-2.5 px-3 rounded-2xl text-xs font-bold border transition ${
+                  className={`cursor-pointer py-3 px-3.5 rounded-2xl text-xs font-bold border flex items-center justify-between transition ${
                     lang === "en"
-                      ? "bg-[#1D1E20] text-white border-[#1D1E20]"
-                      : "bg-neutral-500/5 border-neutral-500/15 opacity-75"
+                      ? "bg-emerald-600 text-white border-emerald-600 shadow-sm"
+                      : "bg-neutral-500/5 border-neutral-500/15 opacity-75 hover:opacity-100"
                   }`}
                 >
-                  English (US)
+                  <span>English (US)</span>
+                  {lang === "en" && <Check size={15} strokeWidth={3} />}
                 </button>
                 <button
                   type="button"
                   onClick={() => changeLang("id")}
-                  className={`py-2.5 px-3 rounded-2xl text-xs font-bold border transition ${
+                  className={`cursor-pointer py-3 px-3.5 rounded-2xl text-xs font-bold border flex items-center justify-between transition ${
                     lang === "id"
-                      ? "bg-[#1D1E20] text-white border-[#1D1E20]"
-                      : "bg-neutral-500/5 border-neutral-500/15 opacity-75"
+                      ? "bg-emerald-600 text-white border-emerald-600 shadow-sm"
+                      : "bg-neutral-500/5 border-neutral-500/15 opacity-75 hover:opacity-100"
                   }`}
                 >
-                  Bahasa Indonesia
+                  <span>Bahasa Indonesia</span>
+                  {lang === "id" && <Check size={15} strokeWidth={3} />}
                 </button>
               </div>
-              <button type="button" onClick={() => setTab("dashboard")} className="p-1.5 rounded-full bg-neutral-500/10"><X size={16} /></button>
             </div>
 
             {settingsMsg && (
@@ -905,14 +912,14 @@ export default function Home() {
                 <input type="text" placeholder="Your display name" value={newUsername} onChange={(e) => setNewUsername(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold focus:outline-none" />
               </div>
               <div className="space-y-1">
-                <label className="text-[11px] font-bold text-neutral-400">New Password (Optional)</label>
+                <label className="text-[11px] font-bold text-neutral-400">{tr("New Password (Optional)", "Kata Sandi Baru (Opsional)")}</label>
                 <input type="password" placeholder="Min 6 characters" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs focus:outline-none" />
               </div>
-              <button type="submit" className="w-full bg-[#1D1E20] text-white py-2.5 rounded-2xl text-xs font-bold">Save Profile</button>
+              <button type="submit" className="w-full bg-[#1D1E20] text-white py-2.5 rounded-2xl text-xs font-bold">{tr("Save Profile", "Simpan Profil")}</button>
             </form>
 
             <div className="space-y-2 border-b border-neutral-500/10 pb-4">
-              <p className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider">Biometric &amp; Data Backup</p>
+              <p className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider">{tr("Biometric & Data Backup", "Biometrik & Cadangan Data")}</p>
               <div className="grid grid-cols-2 gap-2">
                 <button type="button" onClick={registerFingerprint} className={`py-2.5 px-3 rounded-2xl border text-xs font-bold flex items-center justify-center gap-1.5 ${cardBg}`}>
                   <Fingerprint size={15} className="text-emerald-500" /> {biometricId ? "Fingerprint Active" : "Setup Fingerprint"}
@@ -1111,7 +1118,7 @@ export default function Home() {
             <h2 className="font-extrabold text-base">Transactions ({filteredTx.length})</h2>
             <div className="flex gap-2">
               <div className={`flex-1 flex items-center gap-2 px-3.5 py-2.5 rounded-full border ${cardBg}`}><Search size={14} className="text-neutral-400" /><input type="text" placeholder="Search note, category, account..." value={search} onChange={(e) => setSearch(e.target.value)} className="bg-transparent text-xs w-full focus:outline-none" /></div>
-              <select value={filterType} onChange={(e) => setFilterType(e.target.value)} className={`px-3.5 py-2.5 rounded-full border text-xs font-bold ${cardBg}`}><option value="all">All</option><option value="income">{tr("Income", "Pemasukan")}</option><option value="expense">{tr("Expense", "Pengeluaran")}</option><option value="transfer">Transfers</option></select>
+              <select value={filterType} onChange={(e) => setFilterType(e.target.value)} className={`px-3.5 py-2.5 rounded-full border text-xs font-bold ${cardBg}`}><option value="all">{tr("All", "Semua")}</option><option value="income">{tr("Income", "Pemasukan")}</option><option value="expense">{tr("Expense", "Pengeluaran")}</option><option value="transfer">Transfers</option></select>
             </div>
             <div className="flex gap-1.5 overflow-x-auto pb-1">
               {[{ id: "all", label: "All Time" }, { id: "today", label: "Today" }, { id: "week", label: "Last 7 Days" }, { id: "this_month", label: "This Month" }, { id: "last_month", label: "Last Month" }].map((p) => (
@@ -1141,7 +1148,7 @@ export default function Home() {
           <div className="space-y-5">
             <div className="flex justify-between items-center">
               <div>
-                <h2 className="font-extrabold text-base">Goals</h2>
+                <h2 className="font-extrabold text-base">{tr("Goals", "Target")}</h2>
                 <p className="text-[11px] text-neutral-400">Target savings &amp; allocations</p>
               </div>
               <button onClick={() => setShowAddGoal(!showAddGoal)} className="bg-[#1D1E20] text-white px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1"><Plus size={14} /> Add Goal</button>
@@ -1516,8 +1523,8 @@ export default function Home() {
               {/* Header & Filter Bulan */}
               <div className={`p-4 rounded-[28px] border flex justify-between items-center ${cardBg}`}>
                 <div>
-                  <p className="text-[11px] font-semibold text-neutral-400">Financial Report (WIB)</p>
-                  <h2 className="font-bold text-base">Analytics</h2>
+                  <p className="text-[11px] font-semibold text-neutral-400">{tr("Financial Report", "Laporan Keuangan")}</p>
+                  <h2 className="font-bold text-base">{tr("Analytics", "Analitik")}</h2>
                 </div>
                 <select
                   value={analyticsMonth}
@@ -1550,7 +1557,7 @@ export default function Home() {
                     <p className="font-bold text-rose-500 mt-0.5">Rp {mExpense.toLocaleString("id-ID")}</p>
                   </div>
                   <div className="p-3 rounded-2xl bg-neutral-500/10">
-                    <p className="text-[10px] font-semibold text-neutral-400">Net</p>
+                    <p className="text-[10px] font-semibold text-neutral-400">{tr("Net", "Selisih")}</p>
                     <p className={`font-bold mt-0.5 ${mNet >= 0 ? "text-emerald-600" : "text-rose-500"}`}>
                       {mNet >= 0 ? "+" : ""}Rp {mNet.toLocaleString("id-ID")}
                     </p>

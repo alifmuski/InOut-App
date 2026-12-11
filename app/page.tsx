@@ -93,22 +93,20 @@ const getAccountBrandBadge = (name: string, type?: string) => {
   }
   if (n.includes("bri")) {
     return (
-      <span className="w-9 h-9 rounded-xl bg-[#00529C] flex items-center justify-center shadow-sm shrink-0 px-1">
-        <svg viewBox="0 0 64 28" className="w-full h-auto" fill="none">
-          <rect x="4" y="6" width="14" height="16" rx="3" stroke="#F37021" strokeWidth="2.2" />
-          <path d="M8 14H14M11 10V18" stroke="white" strokeWidth="2" strokeLinecap="round" />
-          <text x="22" y="19" fill="white" fontFamily="Arial, sans-serif" fontWeight="900" fontSize="14" letterSpacing="-0.3">BRI</text>
+      <span className="w-9 h-9 rounded-xl bg-[#00529C] flex items-center justify-center shadow-sm shrink-0 p-1">
+        <svg viewBox="0 0 40 40" className="w-full h-full" fill="none">
+          <text x="20" y="18" textAnchor="middle" fill="white" fontFamily="Arial, sans-serif" fontWeight="900" fontSize="14.5" letterSpacing="-0.4">BRI</text>
+          <text x="20" y="32" textAnchor="middle" fill="#F37021" fontFamily="Arial, sans-serif" fontWeight="900" fontSize="14.5" letterSpacing="-0.4">mo</text>
         </svg>
       </span>
     );
   }
-  if (n.includes("mandiri")) {
+  if (n.includes("mandiri") || n.includes("livin")) {
     return (
-      <span className="w-9 h-9 rounded-xl bg-white border border-neutral-200 flex items-center justify-center shadow-sm shrink-0 px-1">
-        <svg viewBox="0 0 68 30" className="w-full h-auto" fill="none">
-          <path d="M18 8C27 3 41 3 50 9C41 7 29 7 18 11Z" fill="#FFB81C" />
-          <path d="M24 11C33 8 44 8 53 12C44 11 34 11 24 13Z" fill="#003D79" />
-          <text x="6" y="23" fill="#003D79" fontFamily="Arial, sans-serif" fontWeight="800" fontSize="12.5" letterSpacing="-0.4">mandiri</text>
+      <span className="w-9 h-9 rounded-xl bg-[#003D79] flex items-center justify-center shadow-sm shrink-0 px-1">
+        <svg viewBox="0 0 56 36" className="w-full h-auto" fill="none">
+          <text x="27" y="21" textAnchor="middle" fill="#FFB81C" fontFamily="Georgia, serif" fontStyle="italic" fontWeight="900" fontSize="17" letterSpacing="-0.5">livin&apos;</text>
+          <text x="28" y="30" textAnchor="middle" fill="#FFB81C" fontFamily="Arial, sans-serif" fontWeight="700" fontSize="6.5">by mandiri</text>
         </svg>
       </span>
     );

@@ -127,6 +127,7 @@ export default function Home() {
     setLang(val);
     localStorage.setItem("inout_lang", val);
   };
+  const tr = (en: string, id: string) => (lang === "id" ? id : en);
   const [newUsername, setNewUsername] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [settingsMsg, setSettingsMsg] = useState("");
@@ -898,7 +899,7 @@ export default function Home() {
             )}
 
             <form onSubmit={handleUpdateProfile} className="space-y-2.5 border-b border-neutral-500/10 pb-4">
-              <p className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider">Profile &amp; Security</p>
+              <p className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider">{tr("Profile & Security", "Profil & Keamanan")}</p>
               <div className="space-y-1">
                 <label className="text-[11px] font-bold text-neutral-400">Username</label>
                 <input type="text" placeholder="Your display name" value={newUsername} onChange={(e) => setNewUsername(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold focus:outline-none" />
@@ -926,7 +927,7 @@ export default function Home() {
             </div>
 
             <div className="space-y-2.5 pt-1">
-              <p className="text-[11px] font-bold text-rose-500 uppercase tracking-wider">Danger Zone</p>
+              <p className="text-[11px] font-bold text-rose-500 uppercase tracking-wider">{tr("Danger Zone", "Zona Berbahaya")}</p>
               <p className="text-[11px] text-neutral-400">Deleting your account permanently removes all transactions, accounts, budgets, and goals.</p>
               <div className="flex gap-2">
                 <input type="text" placeholder="Type DELETE" value={deleteConfirmText} onChange={(e) => setDeleteConfirmText(e.target.value)} className="flex-1 px-3.5 py-2 rounded-xl bg-rose-500/10 text-xs font-bold text-rose-500 focus:outline-none" />
@@ -1051,7 +1052,7 @@ export default function Home() {
             <div className="space-y-3">
               <div className="flex justify-between items-center">
                 <h3 className="font-bold text-sm">Your goals</h3>
-                <button onClick={() => setTab("goals")} className="text-xs text-neutral-400 font-semibold">View all &gt;</button>
+                <button onClick={() => setTab("goals")} className="text-xs text-neutral-400 font-semibold">{tr("View all >", "Lihat semua >")}</button>
               </div>
               {goals.length === 0 && (
                 <div onClick={() => setTab("goals")} className={`p-4 rounded-3xl border text-center cursor-pointer ${cardBg}`}>
@@ -1094,7 +1095,7 @@ export default function Home() {
             </div>
 
             <div className="space-y-2.5">
-              <div className="flex justify-between items-center"><h3 className="font-bold text-sm">Recent Activity</h3><button onClick={() => setTab("history")} className="text-xs text-neutral-400 font-semibold">See All</button></div>
+              <div className="flex justify-between items-center"><h3 className="font-bold text-sm">{tr("Recent Activity", "Aktivitas Terbaru")}</h3><button onClick={() => setTab("history")} className="text-xs text-neutral-400 font-semibold">{tr("See All", "Lihat Semua")}</button></div>
               {transactions.slice(0, 4).map((t) => (
                 <div key={t.id} onClick={() => setDetailTx(t)} className={`p-3.5 rounded-2xl border flex justify-between items-center cursor-pointer active:scale-[0.99] transition ${cardBg}`}>
                   <div className="flex items-center gap-3"><div className="w-10 h-10 rounded-2xl bg-neutral-500/10 flex items-center justify-center shrink-0">{getCategoryIcon(t.category)}</div><div><p className="font-bold text-sm">{t.note}</p><p className="text-[11px] text-neutral-400">{t.category} • {t.account || "Cash"}</p></div></div>
@@ -1110,7 +1111,7 @@ export default function Home() {
             <h2 className="font-extrabold text-base">Transactions ({filteredTx.length})</h2>
             <div className="flex gap-2">
               <div className={`flex-1 flex items-center gap-2 px-3.5 py-2.5 rounded-full border ${cardBg}`}><Search size={14} className="text-neutral-400" /><input type="text" placeholder="Search note, category, account..." value={search} onChange={(e) => setSearch(e.target.value)} className="bg-transparent text-xs w-full focus:outline-none" /></div>
-              <select value={filterType} onChange={(e) => setFilterType(e.target.value)} className={`px-3.5 py-2.5 rounded-full border text-xs font-bold ${cardBg}`}><option value="all">All</option><option value="income">Income</option><option value="expense">Expense</option><option value="transfer">Transfers</option></select>
+              <select value={filterType} onChange={(e) => setFilterType(e.target.value)} className={`px-3.5 py-2.5 rounded-full border text-xs font-bold ${cardBg}`}><option value="all">All</option><option value="income">{tr("Income", "Pemasukan")}</option><option value="expense">{tr("Expense", "Pengeluaran")}</option><option value="transfer">Transfers</option></select>
             </div>
             <div className="flex gap-1.5 overflow-x-auto pb-1">
               {[{ id: "all", label: "All Time" }, { id: "today", label: "Today" }, { id: "week", label: "Last 7 Days" }, { id: "this_month", label: "This Month" }, { id: "last_month", label: "Last Month" }].map((p) => (
@@ -1289,8 +1290,8 @@ export default function Home() {
             {showAddRec && (
               <form onSubmit={addRecurringRule} className={`p-4 rounded-3xl border space-y-2.5 ${cardBg}`}>
                 <div className="grid grid-cols-2 gap-2">
-                  <button type="button" onClick={() => setRType("expense")} className={`py-2 rounded-xl text-xs font-bold ${rType === "expense" ? "bg-rose-500 text-white" : "bg-neutral-500/10"}`}>Expense</button>
-                  <button type="button" onClick={() => setRType("income")} className={`py-2 rounded-xl text-xs font-bold ${rType === "income" ? "bg-emerald-600 text-white" : "bg-neutral-500/10"}`}>Income</button>
+                  <button type="button" onClick={() => setRType("expense")} className={`py-2 rounded-xl text-xs font-bold ${rType === "expense" ? "bg-rose-500 text-white" : "bg-neutral-500/10"}`}>{tr("Expense", "Pengeluaran")}</button>
+                  <button type="button" onClick={() => setRType("income")} className={`py-2 rounded-xl text-xs font-bold ${rType === "income" ? "bg-emerald-600 text-white" : "bg-neutral-500/10"}`}>{tr("Income", "Pemasukan")}</button>
                 </div>
                 <input type="text" required placeholder="Title (e.g. Wi-Fi, Monthly Salary)" value={rNote} onChange={(e) => setRNote(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs font-bold" />
                 <div className="grid grid-cols-2 gap-2">
@@ -1534,18 +1535,18 @@ export default function Home() {
               {/* 1. Cashflow Bulanan & Savings Rate */}
               <div className={`p-5 rounded-[28px] border space-y-3.5 ${cardBg}`}>
                 <div className="flex justify-between items-center">
-                  <h3 className="font-bold text-sm">Cashflow &amp; Savings Rate</h3>
+                  <h3 className="font-bold text-sm">{tr("Cashflow & Savings Rate", "Arus Kas & Rasio Tabungan")}</h3>
                   <span className={`text-[11px] font-bold px-2.5 py-1 rounded-full ${savingsRate >= 20 ? "bg-emerald-500/15 text-emerald-600" : "bg-amber-500/15 text-amber-600"}`}>
                     Savings: {savingsRate}%
                   </span>
                 </div>
                 <div className="grid grid-cols-3 gap-2 text-xs">
                   <div className="p-3 rounded-2xl bg-emerald-500/10">
-                    <p className="text-[10px] font-semibold text-neutral-400">Income</p>
+                    <p className="text-[10px] font-semibold text-neutral-400">{tr("Income", "Pemasukan")}</p>
                     <p className="font-bold text-emerald-600 mt-0.5">Rp {mIncome.toLocaleString("id-ID")}</p>
                   </div>
                   <div className="p-3 rounded-2xl bg-rose-500/10">
-                    <p className="text-[10px] font-semibold text-neutral-400">Expense</p>
+                    <p className="text-[10px] font-semibold text-neutral-400">{tr("Expense", "Pengeluaran")}</p>
                     <p className="font-bold text-rose-500 mt-0.5">Rp {mExpense.toLocaleString("id-ID")}</p>
                   </div>
                   <div className="p-3 rounded-2xl bg-neutral-500/10">
@@ -1568,7 +1569,7 @@ export default function Home() {
               {/* 2. Daily Burn Rate & Proyeksi Akhir Bulan */}
               <div className="grid grid-cols-2 gap-3">
                 <div className={`p-4 rounded-[28px] border ${cardBg}`}>
-                  <p className="text-[11px] font-semibold text-neutral-400">Daily Burn Rate</p>
+                  <p className="text-[11px] font-semibold text-neutral-400">{tr("Daily Burn Rate", "Rata-rata Harian")}</p>
                   <p className="font-bold text-base mt-1 text-amber-500">Rp {dailyBurn.toLocaleString("id-ID")}</p>
                   <p className="text-[10px] text-neutral-400 mt-0.5">Rata-rata {elapsedDays} hari</p>
                 </div>
@@ -1582,7 +1583,7 @@ export default function Home() {
               {/* 3. Spending Breakdown (Donut Chart + Clickable Categories) */}
               <div className={`p-5 rounded-[28px] border space-y-4 ${cardBg}`}>
                 <div className="flex justify-between items-center">
-                  <h3 className="font-bold text-sm">Spending Breakdown</h3>
+                  <h3 className="font-bold text-sm">{tr("Spending Breakdown", "Rincian Pengeluaran")}</h3>
                   <span className="text-[10px] font-semibold text-neutral-400">{lang === "id" ? "Tap kategori untuk detail" : "Tap category for details"}</span>
                 </div>
                 {catList.length === 0 ? (
@@ -1624,7 +1625,7 @@ export default function Home() {
               {/* 4. Account Distribution & Top 5 Largest Expenses */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className={`p-5 rounded-[28px] border space-y-3 ${cardBg}`}>
-                  <h3 className="font-bold text-sm">Spending by Account</h3>
+                  <h3 className="font-bold text-sm">{tr("Spending by Account", "Pengeluaran per Akun")}</h3>
                   {accList.length === 0 ? (
                     <p className="text-xs text-neutral-400">{lang === "id" ? "Belum ada data akun." : "No account data yet."}</p>
                   ) : (
@@ -1645,7 +1646,7 @@ export default function Home() {
                 </div>
 
                 <div className={`p-5 rounded-[28px] border space-y-3 ${cardBg}`}>
-                  <h3 className="font-bold text-sm">Top 5 Largest Expenses</h3>
+                  <h3 className="font-bold text-sm">{tr("Top 5 Largest Expenses", "5 Pengeluaran Terbesar")}</h3>
                   {top5Expenses.length === 0 ? (
                     <p className="text-xs text-neutral-400">{lang === "id" ? "Belum ada pengeluaran." : "No expenses yet."}</p>
                   ) : (
@@ -1839,8 +1840,8 @@ export default function Home() {
               <button type="button" onClick={() => setEditingTx(null)} className="text-xs text-neutral-400 font-bold">Cancel</button>
             </div>
             <div className="grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => setEditType("expense")} className={`py-2 rounded-xl text-xs font-bold ${editType === "expense" ? "bg-[#1D1E20] text-white" : "bg-neutral-500/10"}`}>Expense</button>
-              <button type="button" onClick={() => setEditType("income")} className={`py-2 rounded-xl text-xs font-bold ${editType === "income" ? "bg-emerald-600 text-white" : "bg-neutral-500/10"}`}>Income</button>
+              <button type="button" onClick={() => setEditType("expense")} className={`py-2 rounded-xl text-xs font-bold ${editType === "expense" ? "bg-[#1D1E20] text-white" : "bg-neutral-500/10"}`}>{tr("Expense", "Pengeluaran")}</button>
+              <button type="button" onClick={() => setEditType("income")} className={`py-2 rounded-xl text-xs font-bold ${editType === "income" ? "bg-emerald-600 text-white" : "bg-neutral-500/10"}`}>{tr("Income", "Pemasukan")}</button>
             </div>
             <input type="text" required placeholder="Note" value={editNote} onChange={(e) => setEditNote(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs" />
             <input type="text" inputMode="numeric" required placeholder="Amount Rp" value={editAmount} onChange={(e) => setEditAmount(formatThousand(e.target.value))} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs" />
@@ -1991,8 +1992,8 @@ export default function Home() {
               <p className="text-[11px] font-bold text-neutral-400">Or Enter Manually</p>
               <form onSubmit={saveManualTx} className="space-y-2.5">
                 <div className="grid grid-cols-2 gap-2">
-                  <button type="button" onClick={() => setMType("expense")} className={`py-2 rounded-xl text-xs font-bold ${mType === "expense" ? "bg-[#1D1E20] text-white" : "bg-neutral-500/10"}`}>Expense</button>
-                  <button type="button" onClick={() => setMType("income")} className={`py-2 rounded-xl text-xs font-bold ${mType === "income" ? "bg-emerald-600 text-white" : "bg-neutral-500/10"}`}>Income</button>
+                  <button type="button" onClick={() => setMType("expense")} className={`py-2 rounded-xl text-xs font-bold ${mType === "expense" ? "bg-[#1D1E20] text-white" : "bg-neutral-500/10"}`}>{tr("Expense", "Pengeluaran")}</button>
+                  <button type="button" onClick={() => setMType("income")} className={`py-2 rounded-xl text-xs font-bold ${mType === "income" ? "bg-emerald-600 text-white" : "bg-neutral-500/10"}`}>{tr("Income", "Pemasukan")}</button>
                 </div>
                 <input type="text" required placeholder="Note (e.g. Lunch, Salary)" value={mNote} onChange={(e) => setMNote(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs focus:outline-none" />
                 <input type="text" inputMode="numeric" required placeholder="Amount Rp (e.g. 50.000)" value={mAmount} onChange={(e) => setMAmount(formatThousand(e.target.value))} className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-500/10 text-xs focus:outline-none" />

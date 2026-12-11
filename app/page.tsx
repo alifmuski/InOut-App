@@ -1422,25 +1422,25 @@ export default function Home() {
 
               {/* Header Aset Lancar / Stacked Cards */}
               <div className="space-y-2.5">
-                <div className="flex justify-between items-center">
-                  <div>
-                    <h3 className="font-bold text-sm">{tr("Liquid Accounts", "Aset Lancar")}</h3>
-                    <p className="text-[11px] text-neutral-400">
-                      {hideBalance ? "Rp •••••••" : `Rp ${totalLiquid.toLocaleString("id-ID")}`}
-                    </p>
+                <div className="space-y-2">
+                  <div className="flex justify-between items-center">
+                    <h3 className="font-bold text-base">{tr("Liquid Accounts", "Aset Lancar")}</h3>
+                    <span className="text-sm font-extrabold tracking-tight">
+                      {hideBalance ? "Rp ••••••" : `Rp ${totalLiquid.toLocaleString("id-ID")}`}
+                    </span>
                   </div>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex justify-end items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => setShowAccountsModal(true)}
-                      className={`px-3 py-1.5 rounded-full border text-[11px] font-bold ${cardBg}`}
+                      className={`px-3 py-1 rounded-full border text-[11px] font-bold ${cardBg}`}
                     >
                       {tr("Manage", "Kelola")}
                     </button>
                     <button
                       type="button"
                       onClick={() => { setAccType("Cash"); setAccName("Cash"); setAccInit(""); setAccCustomMode(false); setShowAddAcc(true); }}
-                      className="bg-[#1D1E20] text-white px-3 py-1.5 rounded-full text-[11px] font-bold flex items-center gap-1"
+                      className="bg-[#1D1E20] text-white px-3 py-1 rounded-full text-[11px] font-bold flex items-center gap-1"
                     >
                       <Plus size={12} /> {tr("Add", "Tambah")}
                     </button>
@@ -1497,69 +1497,53 @@ export default function Home() {
                             key={acc.id}
                             onClick={() => setWalletCardIdx(origIdx)}
                             style={{
-                              marginTop: stackPos === 0 ? "0px" : "-142px",
+                              marginTop: stackPos === 0 ? "0px" : "-146px",
                               zIndex: stackPos + 1,
-                              transform: isFront ? "scale(1) translateY(0px)" : `scale(${Math.max(0.92, 1 - depthFromFront * 0.03)}) translateY(0px)`,
+                              transform: isFront ? "scale(1)" : `scale(${Math.max(0.92, 1 - depthFromFront * 0.03)})`,
                             }}
-                            className={`relative overflow-hidden min-h-[196px] flex flex-col justify-between bg-gradient-to-br ${grad} p-5 rounded-[26px] shadow-[0_14px_30px_-8px_rgba(0,0,0,0.35)] border border-white/20 ring-1 ring-inset ring-white/25 cursor-pointer transition-all duration-300 ease-out ${
-                              isFront ? "opacity-100" : "opacity-95 hover:-translate-y-1.5"
+                            className={`relative overflow-hidden min-h-[186px] flex flex-col justify-between bg-gradient-to-br ${grad} px-5 py-4 rounded-[24px] shadow-[0_12px_28px_-6px_rgba(0,0,0,0.3)] border border-white/15 cursor-pointer transition-all duration-300 ease-out ${
+                              isFront ? "opacity-100" : "opacity-95 hover:-translate-y-1"
                             }`}
                           >
-                            {/* Dekorasi Pencahayaan, Kilau Kaca & Pola Titik Halus */}
-                            <div className="pointer-events-none absolute -right-8 -top-10 w-36 h-36 rounded-full bg-white/20 blur-2xl" />
-                            <div className="pointer-events-none absolute -left-8 -bottom-12 w-36 h-36 rounded-full bg-black/20 blur-xl" />
-                            <div className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-transparent via-white/10 to-transparent" />
-                            <svg className="pointer-events-none absolute right-4 bottom-3 w-24 h-16 opacity-15" viewBox="0 0 80 50" fill="currentColor">
-                              <circle cx="10" cy="10" r="2" /><circle cx="25" cy="10" r="2" /><circle cx="40" cy="10" r="2" /><circle cx="55" cy="10" r="2" /><circle cx="70" cy="10" r="2" />
-                              <circle cx="10" cy="25" r="2" /><circle cx="25" cy="25" r="2" /><circle cx="40" cy="25" r="2" /><circle cx="55" cy="25" r="2" /><circle cx="70" cy="25" r="2" />
-                              <circle cx="10" cy="40" r="2" /><circle cx="25" cy="40" r="2" /><circle cx="40" cy="40" r="2" /><circle cx="55" cy="40" r="2" /><circle cx="70" cy="40" r="2" />
-                            </svg>
+                            {/* Dekorasi Lingkaran Lembut seperti pada Gambar Referensi */}
+                            <div className="pointer-events-none absolute -right-10 -bottom-12 w-44 h-44 rounded-full bg-white/10" />
+                            <div className="pointer-events-none absolute left-10 top-6 w-36 h-36 rounded-full bg-black/10" />
 
-                            {/* Header Bar Kartu (Logo Resmi Brand + Nama Akun + Contactless) */}
-                            <div className="relative z-10 flex justify-between items-center">
-                              <div className="flex items-center gap-2.5">
-                                {getAccountBrandBadge(acc.name, acc.type)}
-                                <span className="font-extrabold text-xs tracking-wide uppercase">{acc.name}</span>
-                              </div>
-                              {isFront ? (
-                                <div className="flex items-center gap-2">
-                                  <svg className="w-4 h-4 opacity-75" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+                            {/* Baris Atas: Berbeda antara Kartu Belakang (Strip Tipis) dan Kartu Depan */}
+                            {isFront ? (
+                              <div className="relative z-10 flex justify-between items-center pt-0.5">
+                                <div className="flex items-center gap-3">
+                                  {getAccountBrandBadge(acc.name, acc.type)}
+                                  <span className="font-extrabold text-sm tracking-wide uppercase">{acc.name}</span>
+                                </div>
+                                <div className="flex items-center gap-1.5 opacity-85">
+                                  <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
                                     <path d="M8.5 14.5a5 5 0 0 1 0-5" />
                                     <path d="M11.5 17a8.5 8.5 0 0 1 0-10" />
                                     <path d="M14.5 19.5a12 12 0 0 1 0-15" />
                                   </svg>
-                                  <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-black/15 backdrop-blur-xs">
-                                    {acc.type || "Account"}
+                                  <span className="text-[11px] font-bold uppercase tracking-wider">
+                                    {acc.type === "Cash" ? tr("CASH", "TUNAI") : tr("ACCOUNT", "REKENING")}
                                   </span>
                                 </div>
-                              ) : (
-                                <span className="text-xs font-bold opacity-90">
+                              </div>
+                            ) : (
+                              <div className="relative z-10 flex justify-between items-center -mt-1">
+                                <span className="font-extrabold text-[11px] tracking-wide uppercase opacity-95">{acc.name}</span>
+                                <span className="text-[11px] font-bold opacity-95">
                                   {hideBalance ? "Rp ••••••" : `Rp ${Number(acc.currentBalance || 0).toLocaleString("id-ID")}`}
                                 </span>
-                              )}
-                            </div>
-
-                            {/* Isi Saldo Utama + Chip EMV & Nomor Kartu Tersamar */}
-                            <div className="relative z-10 mt-auto pt-6 flex items-end justify-between gap-2">
-                              <div>
-                                <p className="text-[10px] font-semibold uppercase tracking-wider opacity-75">
-                                  {tr("BALANCE", "SALDO")}
-                                </p>
-                                <p className="text-xl font-bold tracking-tight mt-0.5 whitespace-nowrap">
-                                  {hideBalance ? "Rp ••••••••" : `Rp ${Number(acc.currentBalance || 0).toLocaleString("id-ID")}`}
-                                </p>
                               </div>
+                            )}
 
-                              <div className="flex flex-col items-end gap-1.5 shrink-0">
-                                {/* Chip EMV Metalik */}
-                                <div className="w-8 h-6 rounded-md bg-gradient-to-br from-amber-200/80 via-yellow-100/70 to-amber-400/80 border border-white/40 p-1 flex flex-col justify-between shadow-inner">
-                                  <div className="w-full h-[1px] bg-black/25" />
-                                  <div className="w-full h-[1px] bg-black/25" />
-                                </div>
-                                <span className="text-[10px] font-mono font-semibold tracking-widest opacity-75">
-                                  •••• {String(acc.id || "8821").slice(-4).toUpperCase()}
-                                </span>
-                              </div>
+                            {/* Bagian Bawah Kartu Depan: Label SALDO + Nominal Besar */}
+                            <div className="relative z-10 mt-auto pt-8">
+                              <p className="text-[10px] font-bold uppercase tracking-wider opacity-75">
+                                {tr("BALANCE", "SALDO")}
+                              </p>
+                              <p className="text-2xl font-extrabold tracking-tight mt-0.5 whitespace-nowrap">
+                                {hideBalance ? "Rp •••••••" : `Rp ${Number(acc.currentBalance || 0).toLocaleString("id-ID")}`}
+                              </p>
                             </div>
                           </div>
                         );
